@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 770" width="1290" height="770" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8F8B80"/>
+    </marker>
+    <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#D97757"/>
+    </marker>
+    <style>
+      .t{font-size:14px;font-weight:600;fill:#1F1E1D}
+      .s{font-size:12px;fill:#6B6862}
+      .h{font-size:16px;font-weight:700;fill:#1F1E1D}
+      .hs{font-size:12px;fill:#8F8B80}
+      .l{stroke:#8F8B80;stroke-width:1.5;fill:none}
+      .lc{stroke:#D97757;stroke-width:2;fill:none}
+      .lab{font-size:11px;fill:#8F8B80}
+      .node{fill:#FFFFFF;stroke:#D9D5CA;stroke-width:1}
+      .chip{fill:#F4F2EC;stroke:#E3DFD4}
+      .ct{font-size:12.5px;fill:#3D3B37}
+      .li{font-size:12px;fill:#4A4843}
+    </style>
+  </defs>
+
+  <rect width="1290" height="770" rx="20" fill="#FAF9F5"/>
+
+  <!-- 回馈环：出口 → Agent -->
+  <path class="lc" d="M1155,110 V58 H125 V106" marker-end="url(#ac)"/>
+  <rect x="395" y="46" width="500" height="24" rx="12" fill="#FAF9F5"/>
+  <text x="645" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="#C2613F">Inject memories · provide tools: the next agent picks up where the last left off</text>
+
+  <!-- Local AI agents -->
+  <rect x="40" y="110" width="170" height="530" rx="14" fill="#FFFFFF" stroke="#E6E3D9"/>
+  <text x="58" y="140" class="h">Local AI agents</text>
+  <g>
+    <rect class="chip" x="58" y="162" width="134" height="32" rx="8"/><text class="ct" x="125" y="182" text-anchor="middle">Claude Code</text>
+    <rect class="chip" x="58" y="202" width="134" height="32" rx="8"/><text class="ct" x="125" y="222" text-anchor="middle">Codex</text>
+    <rect class="chip" x="58" y="242" width="134" height="32" rx="8"/><text class="ct" x="125" y="262" text-anchor="middle">Cursor</text>
+    <rect class="chip" x="58" y="282" width="134" height="32" rx="8"/><text class="ct" x="125" y="302" text-anchor="middle">Antigravity</text>
+    <rect class="chip" x="58" y="322" width="134" height="32" rx="8"/><text class="ct" x="125" y="342" text-anchor="middle">Kimi Code</text>
+    <rect class="chip" x="58" y="362" width="134" height="32" rx="8"/><text class="ct" x="125" y="382" text-anchor="middle">Qoder</text>
+    <rect class="chip" x="58" y="402" width="134" height="32" rx="8"/><text class="ct" x="125" y="422" text-anchor="middle">OpenCode</text>
+    <rect class="chip" x="58" y="442" width="134" height="32" rx="8"/><text class="ct" x="125" y="462" text-anchor="middle">Qwen Code</text>
+    <rect class="chip" x="58" y="482" width="134" height="32" rx="8"/><text class="ct" x="125" y="502" text-anchor="middle">Copilot · …</text>
+  </g>
+  <text x="125" y="560" class="s" text-anchor="middle">30+ via connector hub</text>
+  <text x="125" y="580" class="s" text-anchor="middle">custom sources too</text>
+
+  <!-- Agent → 原始数据 -->
+  <path class="l" d="M210,200 H248" marker-end="url(#a)"/>
+  <text x="229" y="192" class="lab" text-anchor="middle">write</text>
+
+  <!-- 原始数据 -->
+  <rect x="250" y="110" width="200" height="230" rx="14" fill="#F1F4F8" stroke="#C9D3DF"/>
+  <text x="266" y="140" class="h">Raw data</text>
+  <rect x="347" y="125" width="80" height="21" rx="10.5" fill="#DCE4EE"/>
+  <text x="387" y="140" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4F6680">read-only</text>
+  <rect class="node" x="266" y="160" width="168" height="74" rx="10" stroke="#C9D3DF"/>
+  <text x="280" y="183" class="t">Session files</text>
+  <text x="280" y="203" class="s">~/.claude/projects</text>
+  <text x="280" y="221" class="s">~/.codex/sessions …</text>
+  <rect class="node" x="266" y="248" width="168" height="74" rx="10" stroke="#C9D3DF"/>
+  <text x="280" y="271" class="t">Agent-native memory</text>
+  <text x="280" y="291" class="s">memory/*.md</text>
+  <text x="280" y="309" class="s">AGENTS.md …</text>
+
+  <!-- 隐私边界 -->
+  <rect x="250" y="360" width="200" height="280" rx="14" fill="#FFFFFF" stroke="#E6E3D9"/>
+  <text x="266" y="390" class="h">Privacy</text>
+  <g class="li">
+    <circle cx="271" cy="418" r="2.5" fill="#D97757"/><text x="281" y="422">All data in ~/.mnemo</text>
+    <circle cx="271" cy="452" r="2.5" fill="#D97757"/><text x="281" y="456">No cloud, no telemetry</text>
+    <circle cx="271" cy="486" r="2.5" fill="#D97757"/><text x="281" y="490">Keys &amp; tokens scanned</text>
+    <circle cx="271" cy="520" r="2.5" fill="#D97757"/><text x="281" y="524">Redacted for remote LLMs</text>
+    <circle cx="271" cy="554" r="2.5" fill="#D97757"/><text x="281" y="558">Config backed up, restorable</text>
+    <circle cx="271" cy="588" r="2.5" fill="#D97757"/><text x="281" y="592">Dreaming runs roll back</text>
+  </g>
+
+  <!-- 智忆核心 -->
+  <rect x="480" y="110" width="540" height="530" rx="14" fill="#FBF1EB" stroke="#EBC9B8"/>
+  <text x="500" y="140" class="h">Mnemo desktop app</text>
+  <text x="1000" y="140" class="hs" text-anchor="end">Tauri 2 · Rust</text>
+
+  <!-- 第一行：读取 → 整理 → 门禁 -->
+  <rect class="node" x="505" y="165" width="150" height="70" rx="10"/>
+  <text x="520" y="193" class="t">Session reader</text>
+  <text x="520" y="214" class="s">By agent / project</text>
+  <rect class="node" x="675" y="165" width="150" height="70" rx="10"/>
+  <text x="690" y="193" class="t">Daily notes</text>
+  <text x="690" y="214" class="s">Hourly extraction</text>
+  <rect x="845" y="165" width="150" height="70" rx="10" fill="#FFFFFF" stroke="#D97757" stroke-width="1.5"/>
+  <text x="860" y="193" class="t">Write gate</text>
+  <text x="860" y="214" class="s">Redact, dedup, merge</text>
+
+  <path class="l" d="M434,197 H503" marker-end="url(#a)"/>
+  <path class="l" d="M655,200 H673" marker-end="url(#a)"/>
+  <path class="l" d="M825,200 H843" marker-end="url(#a)"/>
+  <path class="l" d="M434,285 H462 V266 H880 V237" marker-end="url(#a)"/>
+  <text x="690" y="259" class="lab">native memory import</text>
+
+  <!-- 第二行：索引 ← 记忆库 -->
+  <rect class="node" x="505" y="290" width="150" height="110" rx="10"/>
+  <text x="520" y="322" class="t">Search index</text>
+  <text x="520" y="344" class="s">BM25 + opt. vectors</text>
+  <text x="520" y="364" class="s">Memories, notes, chats</text>
+  <text x="520" y="384" class="s">No LLM at recall time</text>
+
+  <rect x="675" y="290" width="320" height="110" rx="12" fill="#D97757"/>
+  <text x="691" y="320" font-size="16" font-weight="700" fill="#FFFFFF">Memory store</text>
+  <text x="808" y="320" font-size="12" fill="#FFFFFF" fill-opacity="0.85">Markdown + SQLite index</text>
+  <text x="691" y="342" font-size="12" fill="#FFFFFF" fill-opacity="0.85">Each with source, confidence, history</text>
+  <g font-size="12" fill="#FFFFFF" text-anchor="middle">
+    <rect x="691" y="358" width="44" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.2"/><text x="713" y="375">Fact</text>
+    <rect x="741" y="358" width="44" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.2"/><text x="763" y="375">Exp.</text>
+    <rect x="791" y="358" width="44" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.2"/><text x="813" y="375">Obs.</text>
+    <rect x="841" y="358" width="64" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.2"/><text x="873" y="375">Daily</text>
+    <rect x="911" y="358" width="72" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.2"/><text x="947" y="375">Wiki</text>
+  </g>
+
+  <path class="l" d="M960,235 V288" marker-end="url(#a)"/>
+  <path class="l" d="M675,345 H657" marker-end="url(#a)"/>
+
+  <!-- 第三行：Dreaming / 主动层 / 身份与规则 -->
+  <rect class="node" x="505" y="455" width="150" height="80" rx="10"/>
+  <text x="520" y="483" class="t">Dreaming</text>
+  <text x="520" y="504" class="s">5-stage offline run</text>
+  <text x="520" y="522" class="s">Logged · roll back</text>
+  <rect class="node" x="675" y="455" width="150" height="80" rx="10"/>
+  <text x="690" y="483" class="t">Proactive</text>
+  <text x="690" y="504" class="s">Threads from chats</text>
+  <text x="690" y="522" class="s">Open Qs · 8:30 brief</text>
+  <rect class="node" x="845" y="455" width="150" height="80" rx="10"/>
+  <text x="860" y="483" class="t">Identity &amp; rules</text>
+  <text x="860" y="504" class="s">Four profile cards</text>
+  <text x="860" y="522" class="s">Edit once · sync</text>
+
+  <path class="l" d="M705,402 V428 H580 V453" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="590" y="422" class="lab">verify · merge · write</text>
+  <path class="l" d="M760,400 V453" marker-end="url(#a)"/>
+
+  <!-- 界面条 -->
+  <rect class="node" x="505" y="565" width="490" height="48" rx="10"/>
+  <text x="750" y="594" text-anchor="middle"><tspan class="t">Desktop UI</tspan><tspan class="s" dx="10">React + TypeScript · Sessions / Memory / Notes / Wiki / Chat</tspan></text>
+
+  <!-- 核心 → 出口 -->
+  <path class="l" d="M995,345 H1058" marker-end="url(#a)"/>
+  <text x="1040" y="337" class="lab" text-anchor="middle">recall</text>
+  <path class="l" d="M995,495 H1074" marker-end="url(#a)"/>
+  <path class="lc" d="M1076,282 H1040 V215 H997" marker-end="url(#ac)"/>
+  <text x="1008" y="208" font-size="10" fill="#C2613F" text-anchor="middle">write</text>
+
+  <!-- 接入出口 -->
+  <rect x="1060" y="110" width="190" height="530" rx="14" fill="#F0F5EE" stroke="#C6D8C1"/>
+  <text x="1076" y="140" class="h">Outlets</text>
+  <rect class="node" x="1076" y="160" width="158" height="62" rx="10" stroke="#C6D8C1"/>
+  <text x="1090" y="185" class="t">Lifecycle hooks</text>
+  <text x="1090" y="205" class="s">Start + every prompt</text>
+  <rect class="node" x="1076" y="236" width="158" height="62" rx="10" stroke="#C6D8C1"/>
+  <text x="1090" y="261" class="t">mnemo-mcp</text>
+  <text x="1090" y="281" class="s">stdio / HTTP · 12 tools</text>
+  <rect class="node" x="1076" y="312" width="158" height="62" rx="10" stroke="#C6D8C1"/>
+  <text x="1090" y="337" class="t">CLI</text>
+  <text x="1090" y="357" class="s">search · write · note …</text>
+  <rect class="node" x="1076" y="388" width="158" height="62" rx="10" stroke="#C6D8C1"/>
+  <text x="1090" y="413" class="t">Local HTTP API</text>
+  <text x="1090" y="433" class="s">Off by default · 7822</text>
+  <rect class="node" x="1076" y="464" width="158" height="62" rx="10" stroke="#C6D8C1"/>
+  <text x="1090" y="489" class="t">Rule file sync</text>
+  <text x="1090" y="509" class="s">Managed block only</text>
+  <text x="1155" y="565" class="s" text-anchor="middle">One-click connector hub</text>
+  <text x="1155" y="585" class="s" text-anchor="middle">All filtered by scope</text>
+
+  <!-- LLM provider (optional) -->
+  <path d="M750,640 V678" stroke="#B5B1A6" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#a)"/>
+  <rect x="520" y="680" width="460" height="62" rx="12" fill="#FFFFFF" stroke="#B5B1A6" stroke-dasharray="5 4"/>
+  <text x="750" y="705" text-anchor="middle"><tspan class="t">LLM provider (optional)</tspan><tspan class="s" dx="8">Anthropic · OpenAI-compatible · Ollama</tspan></text>
+  <text x="750" y="726" class="s" text-anchor="middle">Only for daily notes, Dreaming, reports and chat</text>
+
+  <!-- 图例 -->
+  <g font-size="12" fill="#6B6862">
+    <path class="l" d="M44,694 H84" marker-end="url(#a)"/><text x="94" y="698">Data flow</text>
+    <path class="lc" d="M44,718 H84" marker-end="url(#ac)"/><text x="94" y="722">Back to agents</text>
+    <path d="M200,694 H240" stroke="#B5B1A6" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/><text x="250" y="698">Optional</text>
+    <rect x="200" y="711" width="40" height="14" rx="4" fill="#D97757"/><text x="250" y="722">Source of truth</text>
+  </g>
+</svg>

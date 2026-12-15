@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 590" width="1290" height="590" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8F8B80"/>
+    </marker>
+    <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#D97757"/>
+    </marker>
+    <style>
+      .h{font-size:16px;font-weight:700;fill:#1F1E1D}
+      .hs{font-size:12px;fill:#8F8B80}
+      .t{font-size:14px;font-weight:600;fill:#1F1E1D}
+      .s{font-size:12px;fill:#6B6862}
+      .lab{font-size:11px;fill:#8F8B80}
+      .node{fill:#FFFFFF;stroke:#D9D5CA}
+      .l{stroke:#8F8B80;stroke-width:1.5;fill:none}
+      .lc{stroke:#D97757;stroke-width:1.8;fill:none}
+      .m{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:11.5px;fill:#8F8B80}
+    </style>
+  </defs>
+
+  <rect width="1290" height="590" rx="20" fill="#FAF9F5"/>
+
+  <!-- 来源 -->
+  <rect x="40" y="40" width="200" height="370" rx="14" fill="#F1F4F8" stroke="#C9D3DF"/>
+  <text x="58" y="72" class="h">Sources</text>
+  <rect class="node" x="54" y="92" width="172" height="56" rx="10" stroke="#C9D3DF"/>
+  <text x="68" y="115" class="t">Agent task wrap-up</text>
+  <text x="68" y="135" class="m">memory_write</text>
+  <rect class="node" x="54" y="168" width="172" height="56" rx="10" stroke="#C9D3DF"/>
+  <text x="68" y="191" class="t">Daily notes</text>
+  <text x="68" y="211" class="s">Extracted from sessions</text>
+  <rect class="node" x="54" y="244" width="172" height="56" rx="10" stroke="#C9D3DF"/>
+  <text x="68" y="267" class="t">Agent-native memory</text>
+  <text x="68" y="287" class="s">Auto-imported</text>
+  <rect class="node" x="54" y="320" width="172" height="56" rx="10" stroke="#C9D3DF"/>
+  <text x="68" y="343" class="t">Import from other AI</text>
+  <text x="68" y="363" class="s">or create manually</text>
+
+  <path class="l" d="M226,120 H264 M226,196 H264 M226,272 H264 M226,348 H264 M264,120 V348"/>
+  <path class="l" d="M264,234 H298" marker-end="url(#a)"/>
+
+  <!-- 写入门禁 -->
+  <rect x="300" y="184" width="160" height="100" rx="12" fill="#FFFFFF" stroke="#D97757" stroke-width="1.5"/>
+  <text x="316" y="212" class="t">Write gate</text>
+  <text x="316" y="234" class="s">Secret scan · redaction</text>
+  <text x="316" y="254" class="s">Near-duplicate check</text>
+  <text x="316" y="272" class="s">Manual labels win</text>
+  <path d="M380,284 V336" stroke="#B5B1A6" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#a)"/>
+  <rect x="300" y="338" width="160" height="44" rx="10" fill="#FFFFFF" stroke="#B5B1A6" stroke-dasharray="5 4"/>
+  <text x="380" y="365" class="s" text-anchor="middle">NOOP / reject: not written</text>
+
+  <path class="l" d="M460,234 H558" marker-end="url(#a)"/>
+  <text x="509" y="212" class="lab" text-anchor="middle">ADD · UPDATE</text>
+  <text x="509" y="226" class="lab" text-anchor="middle">SUPERSEDE</text>
+
+  <!-- Three memory layers -->
+  <rect x="560" y="40" width="220" height="370" rx="14" fill="#FBF1EB" stroke="#EBC9B8"/>
+  <text x="578" y="72" class="h">Three memory layers</text>
+  <rect x="576" y="92" width="188" height="68" rx="10" fill="#FFFFFF" stroke="#EBC9B8"/>
+  <text x="592" y="118" class="t">Fact</text>
+  <text x="592" y="140" class="s">Preferences · decisions</text>
+  <rect x="576" y="170" width="188" height="68" rx="10" fill="#FFFFFF" stroke="#EBC9B8"/>
+  <text x="592" y="196" class="t">Experience </text>
+  <text x="592" y="218" class="s">Pitfalls · solutions</text>
+  <rect x="576" y="248" width="188" height="68" rx="10" fill="#D97757"/>
+  <text x="592" y="274" font-size="14" font-weight="600" fill="#FFFFFF">Observation <tspan font-family="ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11.5" fill-opacity="0.85"></tspan></text>
+  <text x="592" y="296" font-size="12" fill="#FFFFFF" fill-opacity="0.9">Synthesized from many</text>
+  <text x="592" y="344" class="s">Each has source, confidence,</text>
+  <text x="592" y="364" class="s">status and supersede chain</text>
+
+  <!-- 整理与演化 -->
+  <rect x="840" y="40" width="410" height="370" rx="14" fill="#FFFFFF" stroke="#E6E3D9"/>
+  <text x="858" y="72" class="h">Consolidation</text>
+  <text x="1232" y="72" class="hs" text-anchor="end">Dreaming · logged, reversible</text>
+
+  <rect class="node" x="860" y="92" width="175" height="80" rx="10"/>
+  <text x="876" y="118" class="t">Verify</text>
+  <text x="876" y="140" class="s">V0 rules / file prints</text>
+  <text x="876" y="158" class="s">V1 reads code, sessions</text>
+  <rect class="node" x="1055" y="92" width="175" height="80" rx="10"/>
+  <text x="1071" y="118" class="t">Consolidate</text>
+  <text x="1071" y="140" class="s">Merge dups · flag conflicts</text>
+  <text x="1071" y="158" class="s">At most 25% per run</text>
+  <rect class="node" x="860" y="250" width="175" height="80" rx="10"/>
+  <text x="876" y="276" class="t">Wiki question pages</text>
+  <text x="876" y="298" class="s">By question · wikilinks</text>
+  <text x="876" y="316" class="s">Manual edits kept</text>
+  <rect class="node" x="1055" y="250" width="175" height="80" rx="10"/>
+  <text x="1071" y="276" class="t">Resident layer</text>
+  <text x="1071" y="298" class="s">Refresh MEMORY.md</text>
+  <text x="1071" y="316" class="s">Profile diffs to confirm</text>
+
+  <path class="l" d="M780,132 H858" marker-end="url(#a)"/>
+  <path class="l" d="M1035,132 H1053" marker-end="url(#a)"/>
+  <path class="l" d="M1142,172 V211 H802 V274 H766" marker-end="url(#a)"/>
+  <text x="972" y="204" class="lab" text-anchor="middle">synthesize observation</text>
+  <path class="l" d="M766,300 H858" marker-end="url(#a)"/>
+  <path class="l" d="M1035,290 H1053" marker-end="url(#a)"/>
+  <text x="1145" y="370" class="s" text-anchor="middle">Redacted before remote LLMs</text>
+  <text x="1145" y="390" class="s" text-anchor="middle">Never edits code or agent files</text>
+  <text x="948" y="370" class="s" text-anchor="middle">Read-only tools, project dir</text>
+  <text x="948" y="390" class="s" text-anchor="middle">Sensitive files refused</text>
+
+  <!-- 召回与遗忘 -->
+  <path class="l" d="M670,410 V448" marker-end="url(#a)"/>
+  <rect x="560" y="450" width="220" height="64" rx="12" fill="#F0F5EE" stroke="#C6D8C1"/>
+  <text x="576" y="476" class="t">Recall</text>
+  <text x="576" y="498" class="s">Hook injection · MCP search</text>
+  <path class="l" d="M780,482 H838" marker-end="url(#a)"/>
+  <text x="809" y="474" class="lab" text-anchor="middle">usage</text>
+  <rect x="840" y="450" width="410" height="64" rx="12" fill="#FFFFFF" stroke="#D9D5CA"/>
+  <text x="858" y="476" class="t">Forgetting curve <tspan class="m">ACT-R</tspan></text>
+  <text x="858" y="498" class="s">Used often: stronger · unused: cool down, then archive</text>
+
+  <path class="lc" d="M1045,514 V552 H520 V300 H558" marker-end="url(#ac)"/>
+  <text x="780" y="545" font-size="11" fill="#C2613F" text-anchor="middle">cool down · archive</text>
+</svg>
