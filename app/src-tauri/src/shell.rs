@@ -8,6 +8,11 @@ use tauri_plugin_autostart::ManagerExt;
 
 const MAIN: &str = "main";
 
+#[tauri::command]
+pub fn quit_application(app: AppHandle) {
+    app.exit(0);
+}
+
 /// 显示并聚焦主窗口（从托盘、Dock 或第二次启动时调用）
 pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window(MAIN) {
@@ -79,6 +84,9 @@ const QUIT_HOLD: Duration = Duration::from_millis(1000);
 /// 应用菜单：照 Tauri 在 macOS 上的默认菜单搭（⌘W 仍是系统原生的关闭窗口），只把 Quit 换成自己的菜单项。
 /// 键盘上的 ⌘Q 由 [`install_quit_guard`] 先截下来：按一次只提示，2 秒内再按一次或按住 1 秒才退出。
 pub fn app_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
+    if cfg!(target_os = "windows") {
+        return Menu::new(app);
+    }
     if !cfg!(target_os = "macos") {
         return Menu::default(app);
     }

@@ -5,7 +5,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { HoverTip } from "@/components/ui/hover-tip";
-import { DRAG_REGION_ATTR, DRAG_REGION_STYLE, isMac } from "@/lib/platform";
+import { DRAG_REGION_ATTR, DRAG_REGION_STYLE, isMac, isWindowsDesktop } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 
 /** 顶栏插槽的 DOM 节点；为 null 时页面照常在内容区渲染自己的页头 */
@@ -47,7 +47,7 @@ interface TopBarProps {
   tabs?: ReactNode;
 }
 
-export function TopBar({ canBack, canForward, onBack, onForward, siderCollapsed, onToggleSider, setSlot, tabs }: TopBarProps) {
+export function TopBarNavigation({ canBack, canForward, onBack, onForward, siderCollapsed, onToggleSider }: Omit<TopBarProps, "setSlot" | "tabs">) {
   const { t } = useTranslation();
   const hasSider = siderCollapsed !== null;
   const siderLabel = !hasSider
@@ -56,12 +56,8 @@ export function TopBar({ canBack, canForward, onBack, onForward, siderCollapsed,
       ? t("mnemo.topbar.expandSider")
       : t("mnemo.topbar.collapseSider");
   return (
-    <header
-      className={cn("relative z-30 flex h-11 shrink-0 select-none items-center gap-1.5 bg-sidebar", isMac() ? "pe-2 ps-[84px]" : "pe-2 ps-2.5")}
-      {...DRAG_REGION_ATTR}
-      style={DRAG_REGION_STYLE as React.CSSProperties}
-    >
       <div className="flex shrink-0 items-center gap-0.5" style={NO_DRAG}>
+        {isWindowsDesktop() && <HoverTip content={siderLabel} side="bottom"><button type="button" aria-label={siderLabel} aria-pressed={hasSider ? !siderCollapsed : undefined} disabled={!hasSider} onClick={onToggleSider} className={cn(topbarButton, hasSider && !siderCollapsed && "text-fg-1")}><SiderIcon collapsed={!hasSider || Boolean(siderCollapsed)} /></button></HoverTip>}
         <HoverTip content={`${t("mnemo.topbar.back")}（${MOD}[）`} side="bottom">
           <button type="button" aria-label={t("mnemo.topbar.back")} disabled={!canBack} onClick={onBack} className={topbarButton}>
             <ChevronLeft className="h-[15px] w-[15px]" strokeWidth={1.6} />
@@ -72,7 +68,7 @@ export function TopBar({ canBack, canForward, onBack, onForward, siderCollapsed,
             <ChevronRight className="h-[15px] w-[15px]" strokeWidth={1.6} />
           </button>
         </HoverTip>
-        <HoverTip content={hasSider ? `${siderLabel}（${MOD}B）` : siderLabel} side="bottom">
+        {!isWindowsDesktop() && <HoverTip content={hasSider ? `${siderLabel}（${MOD}B）` : siderLabel} side="bottom">
           <button
             type="button"
             aria-label={siderLabel}
@@ -83,9 +79,15 @@ export function TopBar({ canBack, canForward, onBack, onForward, siderCollapsed,
           >
             <SiderIcon collapsed={!hasSider || Boolean(siderCollapsed)} />
           </button>
-        </HoverTip>
+        </HoverTip>}
       </div>
-      <span aria-hidden="true" className="mx-1.5 h-[15px] w-px shrink-0 bg-border-strong opacity-60" />
+  );
+}
+
+export function TopBar({ setSlot, tabs, ...navigation }: TopBarProps) {
+  return (
+    <header className={cn("relative z-30 flex h-11 shrink-0 select-none items-center gap-1.5 bg-sidebar", isMac() ? "pe-2 ps-[84px]" : "pe-2 ps-2.5")} {...DRAG_REGION_ATTR} style={DRAG_REGION_STYLE as React.CSSProperties}>
+      {!isWindowsDesktop() && <><TopBarNavigation {...navigation} /><span aria-hidden="true" className="mx-1.5 h-[15px] w-px shrink-0 bg-border-strong opacity-60" /></>}
       {tabs && (
         <div className="me-2 flex shrink-0 items-center" style={NO_DRAG}>
           {tabs}

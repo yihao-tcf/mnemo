@@ -92,6 +92,8 @@ pub fn run() {
             None,
         ))
         .setup(|app| {
+            #[cfg(target_os = "windows")]
+            app.remove_menu()?;
             shell::setup_tray(app.handle())?;
             shell::remember_app(app.handle());
             // ⌘Q：按一次只提示，连按两次或长按才退出（⌘W 仍是系统原生的关闭窗口）
@@ -127,6 +129,7 @@ pub fn run() {
         .on_menu_event(shell::on_menu_event)
         .on_window_event(shell::on_window_event)
         .invoke_handler(tauri::generate_handler![
+            shell::quit_application,
             commands::list_sessions,
             commands::get_session_block_content,
             commands::get_session_image,

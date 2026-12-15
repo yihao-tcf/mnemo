@@ -1,0 +1,12 @@
+{
+  "app": {
+    "windows": [{
+      "title": "智忆 Mnemo",
+      "width": 1440,
+      "height": 900,
+      "minWidth": 1024,
+      "minHeight": 640,
+      "decorations": false
+    }]
+  }
+}

@@ -1,3 +1,4 @@
+import { WindowsTitleBar } from "@/components/shell/WindowsTitleBar";
 // 智忆主界面：
 //   顶栏（后退 / 前进 / 收起侧栏 + 页面标题与操作）
 //   左侧图标栏（头像 → 身份面板；首页、对话、主动、记忆、历史会话、笔记日历；底部菜单：Dreaming、设置）
@@ -33,7 +34,7 @@ import { AppGlyph, APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
 import { IconRail, type Page } from "@/components/shell/IconRail";
 import { ProfilePanel } from "@/components/profile/ProfilePanel";
 import { AllMemoryFilters, AllMemorySiderBody, useAllMemories } from "@/components/memories/AllMemoryTree";
-import { TopBar, TopBarSlotContext, TopBarTitle } from "@/components/shell/TopBar";
+import { TopBar, TopBarNavigation, TopBarSlotContext, TopBarTitle } from "@/components/shell/TopBar";
 import { closeTopPanel, useHasOpenPanel } from "@/components/common/FullScreenPanel";
 import { Button } from "@/components/ui/button";
 import {
@@ -582,6 +583,9 @@ export default function App() {
     <TopBarSlotContext.Provider value={slot}>
       {/* relative：给无障碍用的绝对定位文字（sr-only）一个定位容器，否则它们挂到整页上把页面撑高，出现第二条滚动条 */}
       <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-sidebar text-body text-fg-1">
+        <WindowsTitleBar onAbout={() => go({ page: "settings", section: "about" })}>
+          <TopBarNavigation canBack={panelOpen || nav.index > 0} canForward={nav.index < nav.stack.length - 1} onBack={() => step(-1)} onForward={() => step(1)} siderCollapsed={hasSider ? siderCollapsed : null} onToggleSider={toggleSider} />
+        </WindowsTitleBar>
         <TopBar
           canBack={panelOpen || nav.index > 0}
           canForward={nav.index < nav.stack.length - 1}

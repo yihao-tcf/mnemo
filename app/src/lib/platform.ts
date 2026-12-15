@@ -1,3 +1,5 @@
+import { isTauri } from "@tauri-apps/api/core";
+
 // 轻量平台检测，避免在 SSR 或无 navigator 的环境报错
 export const isMac = (): boolean => {
   try {
@@ -17,6 +19,8 @@ export const isWindows = (): boolean => {
     return false;
   }
 };
+
+export const isWindowsDesktop = (): boolean => isWindows() && isTauri();
 
 export const isLinux = (): boolean => {
   try {
