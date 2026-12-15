@@ -1,0 +1,76 @@
+[package]
+name = "mnemo"
+version = "1.0.0"
+description = "智忆 Mnemo · 个人 Agent 记忆系统"
+edition = "2021"
+rust-version = "1.85.0"
+# 有两个程序（智忆本体 + mnemo-mcp），打包时以本体为主程序
+default-run = "mnemo"
+
+[lib]
+name = "mnemo_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-autostart = "2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+log = "0.4"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "5.0"
+regex = "1.10"
+rusqlite = { version = "0.31", features = ["bundled", "backup", "hooks"] }
+base64 = "0.22"
+serde_yaml = "0.9"
+sha2 = "0.10"
+url = "2.5"
+zstd = "0.13"
+toml_edit = "0.22"
+tempfile = "3"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+jieba-rs = "0.7"
+ureq = { version = "2", features = ["json"] }
+getrandom = "0.2"
+# 用量统计（移植自 cc-switch）
+rust_decimal = "1.33"
+uuid = { version = "1.11", features = ["v4"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "process", "fs"] }
+# MCP / Skill 管理（移植自 cc-switch）
+thiserror = "2.0"
+anyhow = "1.0"
+toml = "0.8"
+indexmap = { version = "2", features = ["serde"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "socks"] }
+futures = "0.3"
+zip = "2.2"
+json5 = "0.4"
+json-five = "0.3.1"
+rmcp = { version = "0.8.5", features = ["client", "transport-async-rw", "transport-sse-client-reqwest", "transport-streamable-http-client-reqwest"] }
+process-wrap = { version = "10.0.2", features = ["tokio1"] }
+http = "1"
+prost = "0.14"
+notify = { version = "6", default-features = false, features = ["macos_fsevent"] }
+
+
+# ⌘Q 连按两次 / 长按退出：要直接看 AppKit 的按键事件（是否按键重复、何时松开）
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSApplication", "NSResponder", "block2"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
+block2 = "0.6"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = "s"
+strip = "symbols"

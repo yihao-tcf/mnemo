@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>智忆 · 主动层原型（09）</title>
+<style>
+  :root {
+    --bg-app: #ffffff; --bg-sidebar: #f5f5f7; --bg-subtle: #efeff2; --bg-selected: #e4e4ea; --bg-card: #ffffff;
+    --border: #e6e6ea; --border-strong: #cfcfd6;
+    --text-1: #18181b; --text-2: #52525b; --text-3: #65656e;
+    --action: #f97316; --action-hover: #ea620a; --action-text: #c2410c; --action-soft: #fff1e6;
+    --success: #16a34a; --success-text: #007634; --success-soft: #e8f7ee;
+    --warning: #d97706; --warning-text: #a64a00; --warning-soft: #fef3c7;
+    --danger-text: #b91c1c; --danger-soft: #fee2e2;
+    --direct-text: #0063c7; --direct-soft: #eaf3ff;
+    --stack-text: #6d28d9; --stack-soft: #f2ecfe;
+    --route-text: #06726b; --route-soft: #e7f6f4;
+    --agent-claude: #c2613f; --agent-agy: #3367d6; --agent-codex: #3f3f46;
+    --shadow-sm: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04);
+    --shadow-lg: 0 20px 40px rgba(16,24,40,.16), 0 4px 12px rgba(16,24,40,.08);
+    --fs-caption: 12px; --fs-body: 13px; --lh-body: 20px; --fs-title: 16px;
+  }
+  .dark {
+    --bg-app: #1c1c1e; --bg-sidebar: #161618; --bg-subtle: #26262a; --bg-selected: #313136; --bg-card: #2e2e33;
+    --border: #36363c; --border-strong: #4a4a52;
+    --text-1: #e4e4e7; --text-2: #ababb3; --text-3: #9a9aa2;
+    --action: #ea580c; --action-hover: #f06d1f; --action-text: #fb923c; --action-soft: rgba(249,115,21,.12);
+    --success-text: #4ade80; --success-soft: #0f2b1a; --warning-text: #fcd34d; --warning-soft: #33260a;
+    --danger-text: #fca5a5; --danger-soft: #3a1414;
+    --direct-text: #6cb4ff; --direct-soft: rgba(10,132,255,.14);
+    --stack-text: #c4a6ff; --stack-soft: rgba(124,58,237,.16);
+    --route-text: #5eead4; --route-soft: rgba(13,148,136,.16);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: var(--fs-body)/var(--lh-body) -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    color: var(--text-1); background: var(--bg-sidebar); -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, textarea, select { font: inherit; color: inherit; }
+  svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .muted { color: var(--text-3); }
+  .sub { color: var(--text-2); }
+  .cap { font-size: var(--fs-caption); }
+
+  /* ---------- 外壳 ---------- */
+  .app { display: flex; height: 100vh; }
+  .rail { width: 60px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 0 12px; gap: 6px; }
+  .avatar { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--border); background: var(--bg-subtle); display: grid; place-items: center; font-size: 22px; box-shadow: var(--shadow-sm); }
+  .rail .div { width: 24px; height: 1px; background: var(--border); margin: 6px 0; }
+  .rb { position: relative; width: 40px; height: 40px; border-radius: 12px; border: 0; background: transparent; color: var(--text-2); display: grid; place-items: center; transition: background .15s, transform .15s; }
+  .rb:hover { background: var(--bg-subtle); color: var(--text-1); }
+  .rb.on { background: var(--bg-selected); color: var(--text-1); }
+  .rb svg.i { width: 19px; height: 19px; stroke-width: 1.6; }
+  .rb .tip { position: absolute; left: 48px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: var(--text-1); color: var(--bg-app); font-size: 12px; padding: 3px 8px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 50; }
+  .rb:hover .tip { opacity: 1; }
+  .badge { position: absolute; right: -2px; top: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--action); color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
+  .main { flex: 1; min-width: 0; margin: 0 8px 8px 0; display: flex; flex-direction: column; }
+  .topbar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 6px; flex-shrink: 0; }
+  .topbar .t { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .topbar .t .s { font-weight: 400; color: var(--text-3); font-size: 12px; }
+  .topbar .grow { flex: 1; }
+  .tbtn { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-app); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+  .tbtn:hover { color: var(--text-1); background: var(--bg-subtle); }
+  .tbtn.on { color: var(--action-text); border-color: var(--action); background: var(--action-soft); }
+  .content { flex: 1; min-height: 0; position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-app); box-shadow: var(--shadow-sm); }
+  .view { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; display: none; }
+  .view.on { display: block; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 24px 48px; display: flex; flex-direction: column; gap: 18px; }
+
+  /* ---------- 通用 ---------- */
+  .card { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
+  .btn { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-app); display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-1); white-space: nowrap; }
+  .btn:hover { background: var(--bg-subtle); }
+  .btn.pri { background: var(--action); border-color: var(--action); color: #fff; }
+  .btn.pri:hover { background: var(--action-hover); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+  .btn.ghost:hover { background: var(--bg-subtle); color: var(--text-1); }
+  .tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .t-ask { color: var(--action-text); background: var(--action-soft); }
+  .t-promise { color: var(--warning-text); background: var(--warning-soft); }
+  .t-done { color: var(--success-text); background: var(--success-soft); }
+  .t-learn { color: var(--stack-text); background: var(--stack-soft); }
+  .t-idea { color: var(--direct-text); background: var(--direct-soft); }
+  .t-dream { color: var(--stack-text); background: var(--stack-soft); }
+  .t-long { color: var(--route-text); background: var(--route-soft); }
+  .t-neutral { color: var(--text-2); background: var(--bg-subtle); }
+  .ag { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; color: #fff; font-size: 10.5px; font-weight: 700; flex-shrink: 0; }
+  .ag.c { background: var(--agent-claude); } .ag.a { background: var(--agent-agy); } .ag.x { background: var(--agent-codex); }
+  .src { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 12px; }
+  .quote { border-left: 2px solid var(--border-strong); padding: 2px 0 2px 10px; color: var(--text-2); font-size: 12.5px; }
+  .h2 { font-size: 13px; font-weight: 600; color: var(--text-1); display: flex; align-items: center; gap: 8px; }
+  .h2 .n { color: var(--text-3); font-weight: 400; }
+  .link { color: var(--action-text); text-decoration: none; cursor: pointer; }
+  .link:hover { text-decoration: underline; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--success); flex-shrink: 0; box-shadow: 0 0 0 3px var(--success-soft); }
+  .gone { animation: gone .28s forwards; }
+  @keyframes gone { to { opacity: 0; transform: translateX(16px); height: 0; margin: 0; padding: 0; border-width: 0; } }
+
+  /* ---------- 标注（原型专用） ---------- */
+  body.annot [data-new] { position: relative; outline: 1.5px dashed var(--action); outline-offset: 4px; border-radius: 12px; }
+  body.annot [data-new]::before { content: attr(data-new); position: absolute; top: -13px; right: 8px; z-index: 5; background: var(--action); color: #fff; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 99px; white-space: nowrap; }
+
+  /* ---------- 输入框 ---------- */
+  .input { border: 1px solid var(--border); border-radius: 18px; background: var(--bg-card); box-shadow: var(--shadow-sm); display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; }
+  .input:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--action-soft); }
+  .input textarea { flex: 1; border: 0; outline: 0; resize: none; background: transparent; min-height: 32px; max-height: 160px; padding: 6px 0; line-height: 20px; }
+  .input textarea::placeholder { color: var(--text-3); }
+  .send { width: 32px; height: 32px; border-radius: 99px; border: 0; background: var(--action); color: #fff; display: grid; place-items: center; }
+  .send:disabled { opacity: .4; }
+
+  /* ---------- 首页 ---------- */
+  .attn { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 14px; }
+  .attn-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; }
+  .attn-item:hover { background: var(--bg-subtle); }
+  .attn-item .tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .attn-foot { display: flex; justify-content: flex-end; padding: 2px 10px 0; }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .stat { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; }
+  .stat .v { font-size: 22px; font-weight: 600; margin-top: 4px; }
+  .placeholder { height: 150px; border: 1px dashed var(--border-strong); border-radius: 12px; display: grid; place-items: center; color: var(--text-3); }
+  .dim { opacity: .55; }
+
+  /* ---------- 主动页 ---------- */
+  .now { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+  .now-row { display: flex; align-items: center; gap: 8px; }
+  .now-row .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+  .tab { border: 0; background: transparent; padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; }
+  .tab:hover { color: var(--text-1); }
+  .tab.on { color: var(--text-1); border-bottom-color: var(--action); font-weight: 600; }
+  .tab .c { font-size: 11px; color: var(--text-3); font-weight: 400; }
+  .pane { display: none; flex-direction: column; gap: 12px; }
+  .pane.on { display: flex; }
+  .ncard { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .ncard .top { display: flex; align-items: center; gap: 8px; }
+  .ncard .title { font-weight: 600; font-size: 13.5px; }
+  .ncard .acts { display: flex; gap: 6px; align-items: center; }
+  .ncard .acts .sp { flex: 1; }
+  .score { margin-left: auto; font-size: 11px; color: var(--text-3); }
+  .filters { display: flex; gap: 6px; }
+  .chipf { height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-app); font-size: 12px; color: var(--text-2); }
+  .chipf.on { background: var(--text-1); color: var(--bg-app); border-color: var(--text-1); }
+  .thread { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .thread:last-child { border-bottom: 0; }
+  .thread:hover { background: var(--bg-subtle); }
+  .thread .tl { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .thread .meta { display: flex; align-items: center; gap: 6px; justify-content: flex-end; color: var(--text-3); font-size: 12px; }
+  .thread .line { color: var(--text-2); grid-column: 1 / -1; }
+  .thread .next { color: var(--text-3); grid-column: 1 / -1; font-size: 12.5px; }
+  .group-h { font-size: 12px; color: var(--text-3); padding: 4px 2px 0; display: flex; align-items: center; gap: 6px; }
+  .ideas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .brief { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .brief h3 { margin: 0; font-size: 13px; font-weight: 600; }
+  .brief ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-2); }
+  .brief li { margin: 3px 0; }
+  .brief-side { display: flex; flex-direction: column; gap: 8px; }
+  .blist .bi { padding: 8px 10px; border-radius: 8px; display: flex; justify-content: space-between; color: var(--text-2); cursor: pointer; }
+  .blist .bi:hover, .blist .bi.on { background: var(--bg-subtle); color: var(--text-1); }
+  .grid2 { display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: start; }
+
+  /* 设置 */
+  .set { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .set .sh { display: flex; align-items: center; justify-content: space-between; }
+  .set .sh .tt { font-weight: 600; }
+  .set .desc { color: var(--text-3); font-size: 12px; margin-top: -6px; }
+  .push { display: grid; grid-template-columns: 22px 1.3fr 90px 110px 1.6fr 1fr 40px; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+  .push .k { font-weight: 600; }
+  .push select, .push input[type=time] { height: 28px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-app); padding: 0 6px; font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; padding: 2px; background: var(--bg-subtle); }
+  .seg button { border: 0; background: transparent; height: 26px; padding: 0 14px; border-radius: 7px; font-size: 12px; color: var(--text-2); }
+  .seg button.on { background: var(--bg-app); color: var(--text-1); box-shadow: var(--shadow-sm); font-weight: 600; }
+  .sw { width: 32px; height: 18px; border-radius: 99px; background: #888890; border: 0; position: relative; padding: 0; flex-shrink: 0; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 99px; background: #fff; transition: left .15s; }
+  .sw.on { background: var(--action); }
+  .sw.on::after { left: 16px; }
+  .kv { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .kv:last-child { border-bottom: 0; }
+  .kv .l { display: flex; flex-direction: column; }
+  .kinds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 28px; }
+  .fb { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .fb th, .fb td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .fb th { color: var(--text-3); font-weight: 500; }
+  .bar { height: 6px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; width: 120px; }
+  .bar i { display: block; height: 100%; background: var(--action); }
+  pre.inject { margin: 0; white-space: pre-wrap; background: var(--bg-subtle); border-radius: 8px; padding: 10px 12px; color: var(--text-2); }
+
+  /* 抽屉 */
+  .scrim { position: absolute; inset: 0; background: rgba(9,9,11,.18); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 460px; background: var(--bg-app); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); transform: translateX(100%); transition: transform .24s cubic-bezier(.2,.8,.2,1); z-index: 21; display: flex; flex-direction: column; }
+  .drawer.on { transform: none; }
+  .drawer .dh { padding: 16px 18px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .drawer .db { flex: 1; overflow-y: auto; padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .drawer .df { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; }
+  .statusbox { display: grid; grid-template-columns: 64px 1fr; gap: 6px 10px; font-size: 12.5px; }
+  .statusbox .k { color: var(--text-3); }
+  .tline { position: relative; display: flex; flex-direction: column; gap: 12px; padding-left: 18px; }
+  .tline::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 1px; background: var(--border); }
+  .te { position: relative; display: flex; flex-direction: column; gap: 2px; cursor: pointer; border-radius: 8px; padding: 4px 6px; margin-left: -6px; }
+  .te:hover { background: var(--bg-subtle); }
+  .te::before { content: ""; position: absolute; left: -16px; top: 11px; width: 7px; height: 7px; border-radius: 99px; background: var(--bg-app); border: 1.5px solid var(--border-strong); }
+  .te.hl::before { border-color: var(--action); background: var(--action); }
+  .te .h { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; }
+  .te .r { color: var(--text-2); font-size: 12.5px; }
+
+  /* ---------- 对话页 ---------- */
+  .chat { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .msgs { flex: 1; overflow-y: auto; }
+  .msgs .inner { max-width: 760px; margin: 0 auto; padding: 24px 24px 12px; display: flex; flex-direction: column; gap: 16px; }
+  .sep { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 11.5px; }
+  .sep::before, .sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .bubble-u { align-self: flex-end; max-width: 80%; background: var(--bg-selected); padding: 10px 16px; border-radius: 16px 16px 4px 16px; }
+  .ans { display: flex; flex-direction: column; gap: 8px; color: var(--text-1); }
+  .ans p { margin: 0; }
+  .ans ul { margin: 0; padding-left: 18px; }
+  .ans .foot { color: var(--text-3); font-size: 11.5px; }
+  .pmsg { border: 1px solid var(--border); border-left: 3px solid var(--action); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(0deg, var(--bg-app), var(--bg-app)), var(--action-soft); }
+  .pmsg .ph { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--action-text); font-weight: 600; }
+  .pmsg ol { margin: 0; padding-left: 18px; }
+  .pmsg li { margin: 3px 0; }
+  .dock { max-width: 760px; width: 100%; margin: 0 auto; padding: 0 24px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px; transition: opacity .15s, max-height .15s; max-height: 80px; overflow: hidden; }
+  .chips.hide { opacity: 0; max-height: 0; pointer-events: none; }
+  .chip { flex-shrink: 0; height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-app); color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+  .chip:hover { color: var(--text-1); background: var(--bg-subtle); }
+  .chip .k { width: 6px; height: 6px; border-radius: 99px; flex-shrink: 0; }
+  .chip .k.s { background: var(--action); }
+  .chip .k.i { background: var(--direct-text); }
+  .legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--text-3); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .welcome { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 80px 0 20px; text-align: center; }
+  .welcome .e { width: 48px; height: 48px; border-radius: 99px; background: var(--bg-subtle); display: grid; place-items: center; font-size: 24px; }
+  .modelbar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); padding: 0 6px; }
+
+  /* toast */
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--text-1); color: var(--bg-app); padding: 8px 14px; border-radius: 10px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: all .2s; display: flex; gap: 14px; align-items: center; z-index: 100; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast a { color: #fdba74; cursor: pointer; }
+
+  .proto-note { font-size: 11.5px; color: var(--text-3); }
+</style>
+</head>
+<body class="annot">
+<div class="app">
+  <!-- 左侧图标栏 -->
+  <aside class="rail">
+    <div class="avatar">🧠</div>
+    <div class="div"></div>
+    <button class="rb" data-go="home"><i data-i="dashboard"></i><span class="tip">首页</span></button>
+    <button class="rb" data-go="chat"><i data-i="chat"></i><span class="tip">对话</span></button>
+    <button class="rb" data-go="pro" id="rb-pro"><i data-i="sparkles"></i><span class="badge" id="pro-badge">3</span><span class="tip">主动（新）</span></button>
+    <div class="div"></div>
+    <button class="rb" data-go="none"><i data-i="brain"></i><span class="tip">记忆</span></button>
+    <button class="rb" data-go="none"><i data-i="history"></i><span class="tip">历史会话</span></button>
+    <button class="rb" data-go="none"><i data-i="calendar"></i><span class="tip">笔记日历</span></button>
+    <div style="flex:1"></div>
+    <button class="rb" data-go="none"><i data-i="more"></i><span class="tip">Dreaming · 设置</span></button>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="t" id="title"><i data-i="sparkles"></i><span id="title-text">主动</span><span class="s" id="title-sub">智忆从各 Agent 的对话和记忆里看出来的事</span></div>
+      <div class="grow"></div>
+      <span class="proto-note">原型 · 示例数据来自本机 12-08～12-10 的真实记录，部分数字为示意</span>
+      <button class="tbtn on" id="annot-btn"><i data-i="tag"></i>标出新增</button>
+      <button class="tbtn" id="theme-btn"><i data-i="moon"></i>深色</button>
+    </div>
+
+    <div class="content" id="content">
+      <!-- ================= 首页 ================= -->
+      <section class="view" id="v-home">
+        <div class="wrap">
+          <div class="input">
+            <textarea rows="1" placeholder="问问智忆：以前怎么解决的、某个项目到哪了…"></textarea>
+            <button class="send" disabled><i data-i="up"></i></button>
+          </div>
+
+          <div class="card attn" data-new="新增：输入框下面最多 3 条，没有就整块不显示" id="home-attn">
+            <div class="attn-item" data-card="c1">
+              <span class="tag t-ask">待你拍板</span>
+              <span class="tt">复核 08 留下的 3 个问题：V0 人工红线、stale 恢复、技能目录开发态保护</span>
+              <span class="src"><span class="ag a">A</span>Antigravity · 10:52</span>
+              <button class="btn" data-act="answer">去回答</button>
+            </div>
+            <div class="attn-item" data-card="c2">
+              <span class="tag t-ask">待你拍板</span>
+              <span class="tt">Janus 签名告警：把 minSdk 提到 24，还是申诉？</span>
+              <span class="src"><span class="ag c">C</span>Claude Code · 09:40</span>
+              <button class="btn" data-act="answer">去回答</button>
+            </div>
+            <div class="attn-item" data-card="i1">
+              <span class="tag t-idea">建议</span>
+              <span class="tt">光缆坐标异常 13 分钟内被重复查了一遍，结论已有</span>
+              <span class="src"><span class="ag a">A</span><span class="ag c">C</span>今天 11:25 / 11:38</span>
+              <button class="btn" data-act="idea">看结论</button>
+            </div>
+            <div class="attn-foot"><a class="link" data-go="pro">主动 · 全部 9 项 →</a></div>
+          </div>
+
+          <div class="dim">
+            <div class="stats">
+              <div class="stat"><div class="muted cap">会话</div><div class="v">1,284</div></div>
+              <div class="stat"><div class="muted cap">项目</div><div class="v">23</div></div>
+              <div class="stat"><div class="muted cap">有效记忆</div><div class="v">1,471</div></div>
+              <div class="stat"><div class="muted cap">待复核</div><div class="v">1,122</div></div>
+              <div class="stat"><div class="muted cap">与事实不符</div><div class="v">20</div></div>
+              <div class="stat"><div class="muted cap">Wiki 页面</div><div class="v">86</div></div>
+            </div>
+            <div style="height:14px"></div>
+            <div class="placeholder">用量统计、各 Agent 会话数、最近的会话（原样不动）</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 对话 ================= -->
+      <section class="view" id="v-chat">
+        <div class="chat">
+          <div class="msgs" id="msgs">
+            <div class="inner" id="msgs-inner">
+              <div class="sep">新话题 · 今天 08:30</div>
+
+              <div class="pmsg" data-new="新增：定时推送以「智忆主动」消息出现，样式和回答区分开">
+                <div class="ph"><i data-i="sparkles"></i>智忆主动 · 每日简报 · 08:30</div>
+                <div>早上好。昨天各 Agent 一共跑了 41 段会话，下面是今天值得先看的：</div>
+                <ol>
+                  <li><b>需要你</b>：<a class="link" data-go="pro">复核 08 留下的 3 个问题</a>（Antigravity 等你拍板）；<a class="link" data-go="pro">Janus 告警走哪条路</a>（Claude Code）</li>
+                  <li><b>昨天做成</b>：08 审计缺口全部修完，558 单测通过；Wiki 图谱布局重写完成</li>
+                  <li><b>卡住的</b>：<a class="link" data-thread="t1">光缆坐标异常</a> 根因已定位，代码还没改</li>
+                  <li><b>今天建议先做</b>：把 Mnemo 1.0.0 的签名公证做掉，旧会话重开</li>
+                </ol>
+                <div class="row cap muted">完整简报在 <a class="link" data-go="pro" data-tab="brief">主动 → 简报</a> · 推送时间在 主动 → 设置 里改</div>
+              </div>
+
+              <div class="bubble-u">展开说说第 1 条</div>
+              <div class="ans">
+                <p>Antigravity 上午 10:52 复核 08 的改动时，留下 3 个需要你决定的问题：</p>
+                <ul>
+                  <li><b>V0 人工红线</b>：人工写的记忆被 V0 判成疑似过期时，要不要直接跳过；</li>
+                  <li><b>stale 恢复</b>：锚点恢复以后，疑似过期要不要自动撤掉；</li>
+                  <li><b>技能目录开发态保护</b>：开发态下内置技能目录要不要禁止覆盖。</li>
+                </ul>
+                <p>原话和上下文在 <a class="link">这段会话</a>。你回答后，下一次整理会把这件事标成已回答。</p>
+                <div class="foot">回答用了 1.8k Token · 08:41</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dock">
+            <div data-new="新增：输入框上方的快捷问句（最多 4 个，点了直接发送，输入时收起）">
+              <div class="chips" id="chips"></div>
+            </div>
+            <div class="input">
+              <textarea rows="1" id="chat-input" placeholder="给智忆发消息"></textarea>
+              <button class="send" id="chat-send" disabled><i data-i="up"></i></button>
+            </div>
+            <div class="row" style="justify-content:space-between">
+              <div class="modelbar"><span>对话模型 · DeepSeek V4</span><span>思考 · 自动</span></div>
+              <div class="legend"><span><i class="k s" style="width:6px;height:6px;border-radius:99px;background:var(--action);display:inline-block"></i>状态问句（规则）</span><span><i style="width:6px;height:6px;border-radius:99px;background:var(--direct-text);display:inline-block"></i>意图问句（回答末尾给出）</span><button class="btn ghost" id="chat-empty-btn" style="height:22px;font-size:11.5px">看空对话的样子</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 主动 ================= -->
+      <section class="view on" id="v-pro">
+        <div class="wrap" style="gap:14px">
+          <div class="card now" data-new="此刻：最近 2 小时有新片段的会话">
+            <div class="row" style="justify-content:space-between"><span class="h2"><span class="dot"></span>此刻</span><span class="cap muted">两个 Agent 今天都在 ifmscloud 里</span></div>
+            <div class="now-row"><span class="ag c">C</span><span class="what"><b>Claude Code</b> · mnemo · 做 09 主动层原型</span><span class="cap muted">刚刚</span></div>
+            <div class="now-row"><span class="ag a">A</span><span class="what"><b>Antigravity</b> · ifmscloud · 给普查方案加删除按钮</span><span class="cap muted">42 分钟前</span></div>
+          </div>
+
+          <div class="tabs" id="tabs">
+            <button class="tab on" data-tab="need">需要你 <span class="c" id="cnt-need">5</span></button>
+            <button class="tab" data-tab="thread">事 <span class="c">6</span></button>
+            <button class="tab" data-tab="idea">建议 <span class="c" id="cnt-idea">4</span></button>
+            <button class="tab" data-tab="brief">简报</button>
+            <button class="tab" data-tab="set">设置</button>
+          </div>
+
+          <!-- 需要你 -->
+          <div class="pane on" id="p-need">
+            <div class="card ncard" data-card="c1">
+              <div class="top"><span class="tag t-ask">待你拍板</span><span class="src"><span class="ag a">A</span>Antigravity · mnemo · 今天 10:52</span><span class="score">70 分</span></div>
+              <div class="title">复核 08 留下的 3 个问题：V0 人工红线、stale 恢复、技能目录开发态保护</div>
+              <div class="quote">「提出 V0 人工红线、stale 恢复与技能目录开发态保护待拍板」</div>
+              <div class="acts"><button class="btn pri" data-act="answer"><i data-i="resume"></i>去回答</button><button class="btn" data-act="dismiss">不用了</button><span class="sp"></span><button class="btn ghost" data-act="mute">别再提醒这类</button></div>
+            </div>
+            <div class="card ncard" data-card="c2">
+              <div class="top"><span class="tag t-ask">待你拍板</span><span class="src"><span class="ag c">C</span>Claude Code · ifmscloud · 今天 09:40</span><span class="score">70 分</span></div>
+              <div class="title">Janus 签名告警：把 minSdk 提到 24，还是申诉？</div>
+              <div class="quote">「签名 v1/v2/v3 均正常，告警根因是 minSdkVersion=21，给出提版本或申诉两条路」</div>
+              <div class="acts"><button class="btn pri" data-act="answer"><i data-i="resume"></i>去回答</button><button class="btn" data-act="dismiss">不用了</button><span class="sp"></span><button class="btn ghost" data-act="mute">别再提醒这类</button></div>
+            </div>
+            <div class="card ncard" data-card="c3">
+              <div class="top"><span class="tag t-promise">答应过的事</span><span class="src"><span class="ag c">C</span>Claude Code · ifmscloud · 今天 10:05</span><span class="score">65 分</span></div>
+              <div class="title">成端托盘框还要同步改成两行</div>
+              <div class="quote">「卡片改两行不再重叠，中间省略保住段名尾部，成端托盘框待同步」</div>
+              <div class="acts"><button class="btn" data-act="done"><i data-i="check"></i>做完了</button><button class="btn" data-act="keep">还要做</button><button class="btn" data-act="drop">不做了</button><span class="sp"></span><a class="link cap" data-thread="t4">所属的事 →</a></div>
+            </div>
+            <div class="card ncard" data-card="c4">
+              <div class="top"><span class="tag t-done">看起来做完了</span><span class="src"><span class="ag c">C</span>Claude Code · mnemo · 今天 11:05</span><span class="score">60 分</span></div>
+              <div class="title">Wiki 图谱布局与缩放交互重写</div>
+              <div class="quote">「分组布局 + 缩放拖动 / 适应窗口，86 页 174 链接下标签可读，typecheck 与 build 通过」</div>
+              <div class="acts"><button class="btn" data-act="done"><i data-i="check"></i>对，做完了</button><button class="btn" data-act="keep">还没有</button></div>
+            </div>
+            <div class="card ncard" data-card="c5">
+              <div class="top"><span class="tag t-learn">今天学到的</span><span class="src">每天汇总一张 · 智忆</span><span class="score">45 分</span></div>
+              <div class="title">今天新记了 47 条记忆，其中 6 条标了重要；新出 2 条「与事实不符」、1 条 Dreaming 提议</div>
+              <div class="sub cap">重要的：Mnemo 1.0.0 arm64 包已含图谱修复重打完成 · 资管同步坐标丢失的根因排查路径 · 主动待办要独立状态层……</div>
+              <div class="acts"><button class="btn pri" data-act="review">去过目</button><button class="btn" data-act="dismiss">今天不看了</button></div>
+            </div>
+          </div>
+
+          <!-- 事 -->
+          <div class="pane" id="p-thread">
+            <div class="filters"><button class="chipf on" data-f="all">全部 6</button><button class="chipf" data-f="active">进行中 5</button><button class="chipf" data-f="long">长任务 1</button><button class="chipf" data-f="done">已完成 12</button></div>
+            <div class="card" id="thread-list">
+              <div class="thread" data-thread="t1" data-kind="active">
+                <div class="tl">ifmscloud 光缆坐标异常 <span class="tag t-neutral">进行中</span></div>
+                <div class="meta"><span class="ag a">A</span>×5 <span class="ag c">C</span>×1 · 今天 11:38</div>
+                <div class="line">根因定位到「资管无坐标时，默认坐标覆盖了真实坐标」；只分析了，还没改代码</div>
+                <div class="next">下一步：改资管同步的兜底坐标逻辑</div>
+              </div>
+              <div class="thread" data-thread="t2" data-kind="active">
+                <div class="tl">09 智忆主动层 <span class="tag t-ask">等你</span></div>
+                <div class="meta"><span class="ag a">A</span><span class="ag c">C</span> · 刚刚</div>
+                <div class="line">方案已定稿，原型做好了</div>
+                <div class="next">下一步：你看完原型后开始开发</div>
+              </div>
+              <div class="thread" data-thread="t3" data-kind="active">
+                <div class="tl">Mnemo 1.0.0 打包 <span class="tag t-neutral">进行中</span></div>
+                <div class="meta"><span class="ag c">C</span>×3 · 今天 11:52</div>
+                <div class="line">17MB arm64 dmg，ad-hoc 签名，还没公证；已开着的 Agent 会话要重开才能换上新的 mnemo-mcp</div>
+                <div class="next">下一步：签名公证</div>
+              </div>
+              <div class="thread" data-thread="t4" data-kind="active">
+                <div class="tl">ifmscloud 纤芯成端卡片与熔接详情 <span class="tag t-neutral">进行中</span></div>
+                <div class="meta"><span class="ag c">C</span>×3 · 今天 10:05</div>
+                <div class="line">卡片已改成两行，不再重叠；解除按钮只在左侧的原因已说明</div>
+                <div class="next">卡在：成端托盘框还没同步</div>
+              </div>
+              <div class="thread" data-thread="t5" data-kind="active">
+                <div class="tl">APK 加固与 Janus 告警 <span class="tag t-ask">等你</span></div>
+                <div class="meta"><span class="ag c">C</span>×2 · 今天 09:40</div>
+                <div class="line">签名正常，告警根因是 minSdkVersion=21</div>
+                <div class="next">等你选：提到 24，还是申诉</div>
+              </div>
+              <div class="thread" data-thread="t6" data-kind="long">
+                <div class="tl">智忆记忆引擎 08 补强 <span class="tag t-long">长任务 · 3 天</span></div>
+                <div class="meta"><span class="ag c">C</span>×9 <span class="ag a">A</span>×6 · 12-08 → 今天</div>
+                <div class="line">已实现；审计缺口已修，558 单测和 4 套集成测试通过</div>
+                <div class="next">遗留：两项范围外问题，还没有事在跟进</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 建议 -->
+          <div class="pane" id="p-idea">
+            <div class="group-h"><i data-i="repeat"></i>重复劳动</div>
+            <div class="ideas">
+              <div class="card ncard" data-card="i1">
+                <div class="top"><span class="tag t-idea">规则</span><span class="src"><span class="ag a">A</span><span class="ag c">C</span>ifmscloud · 今天</span><span class="score">55 分</span></div>
+                <div class="title">光缆坐标异常 13 分钟内被重复查了一遍</div>
+                <div class="sub">Antigravity 11:25 已定位到「默认坐标覆盖真实坐标」，Claude Code 11:38 在 ifmscloud-lt 又从头查到同一个结论。以后在 ifmscloud 新开会话时，会先注入这条结论。</div>
+                <div class="acts"><button class="btn pri" data-act="idea"><i data-i="eye"></i>去做 · 看结论</button><button class="btn" data-act="more">多来点这种</button><span class="sp"></span><button class="btn ghost" data-act="nope">不感兴趣</button></div>
+              </div>
+              <div class="card ncard" data-card="i2">
+                <div class="top"><span class="tag t-dream">Dreaming · 03:10</span><span class="src">ifmscloud</span><span class="score">50 分</span></div>
+                <div class="title">把「坐标异常排查」沉淀成技能</div>
+                <div class="sub">同一套步骤（查段计数 → 看疑似点 → 追资管同步覆盖 → 翻历史修复提交）在 6 段会话里重复。生成一份技能草稿，你确认后再装。</div>
+                <div class="acts"><button class="btn pri" data-act="proposal"><i data-i="file"></i>去做 · 生成技能草稿</button><button class="btn" data-act="more">多来点这种</button><span class="sp"></span><button class="btn ghost" data-act="nope">不感兴趣</button></div>
+              </div>
+            </div>
+            <div class="group-h"><i data-i="flag"></i>没人接的事</div>
+            <div class="ideas">
+              <div class="card ncard" data-card="i3">
+                <div class="top"><span class="tag t-idea">规则</span><span class="src"><span class="ag c">C</span>mnemo · 今天 10:40</span><span class="score">45 分</span></div>
+                <div class="title">08 审计遗留了两项范围外问题，还没有事在跟进</div>
+                <div class="sub">「编译、库测试、集成测试、tsc 全过，遗留两项范围外问题」</div>
+                <div class="acts"><button class="btn pri" data-act="track"><i data-i="plus"></i>去做 · 开一件事跟进</button><button class="btn" data-act="more">多来点这种</button><span class="sp"></span><button class="btn ghost" data-act="nope">不感兴趣</button></div>
+              </div>
+              <div class="card ncard" data-card="i4">
+                <div class="top"><span class="tag t-idea">规则</span><span class="src">mnemo · docs/plans</span><span class="score">35 分</span></div>
+                <div class="title">06 应用配置扩展停在「调研完成，未开发」超过 3 天</div>
+                <div class="sub">对应的事也 3 天没人碰了。要继续，可以复制接力提示词给任一 Agent。</div>
+                <div class="acts"><button class="btn pri" data-act="copy"><i data-i="copy"></i>去做 · 复制接力提示词</button><button class="btn" data-act="more">多来点这种</button><span class="sp"></span><button class="btn ghost" data-act="nope">不感兴趣</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 简报 -->
+          <div class="pane" id="p-brief">
+            <div class="grid2">
+              <div class="card brief">
+                <div class="row" style="justify-content:space-between"><div><div style="font-weight:600;font-size:14px">每日简报 · 12-10 周三</div><div class="cap muted">08:30 生成 · 用了 4.2k Token · 已推送到对话</div></div><button class="btn"><i data-i="chat"></i>在对话里继续问</button></div>
+                <div><h3>需要你</h3><ul><li>复核 08 留下的 3 个问题（Antigravity 等你拍板）</li><li>Janus 签名告警：提 minSdk 到 24 还是申诉（Claude Code）</li></ul></div>
+                <div><h3>昨天做成了什么</h3><ul><li><b>mnemo</b>：08 审计 4 处 Scope 缺口全部修复，558 单测与 4 套集成测试通过；Wiki 图谱改成分组布局，86 页可读</li><li><b>ifmscloud</b>：普查方案加了删除按钮（只做了前端拦截）；熔接分组卡片改成两行</li></ul></div>
+                <div><h3>卡在哪</h3><ul><li>光缆坐标异常：根因已定位，代码还没改</li><li>成端托盘框还没同步</li></ul></div>
+                <div><h3>今天建议先做</h3><ul><li>Mnemo 1.0.0 签名公证，然后重开各 Agent 会话</li><li>改资管同步的兜底坐标逻辑（结论在 Antigravity 11:25 那段会话里）</li></ul></div>
+              </div>
+              <div class="brief-side">
+                <div class="card set" style="gap:8px" data-new="简报提示词，学 Muse Feed">
+                  <div class="tt" style="font-weight:600">简报提示词</div>
+                  <textarea rows="4" style="border:1px solid var(--border);border-radius:8px;padding:8px;resize:vertical;background:var(--bg-app)">只讲 mnemo 和 ifmscloud；先写需要我决定的；最多 8 条。</textarea>
+                  <div class="row"><button class="btn">保存</button><button class="btn pri">现在生成一份</button></div>
+                </div>
+                <div class="card blist" style="padding:6px">
+                  <div class="bi on"><span>12-10 周三</span><span class="cap muted">08:30</span></div>
+                  <div class="bi"><span>12-09 周二</span><span class="cap muted">08:30</span></div>
+                  <div class="bi"><span>12-08 周一 · 含长任务小结</span><span class="cap muted">09:12 补推</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 设置 -->
+          <div class="pane" id="p-set">
+            <div class="card set" data-new="定时推送事件，全部在这里配，默认每天 8:30">
+              <div class="sh"><span class="tt">定时推送</span><button class="btn" id="add-push"><i data-i="plus"></i>添加推送</button></div>
+              <div class="desc">到点时智忆没开着：当天 12:00 前打开会补推一次。没内容的那次不推，只在动态里记一笔。</div>
+              <div id="push-list">
+                <div class="push">
+                  <button class="sw on"></button>
+                  <span class="k">每日简报</span>
+                  <input type="time" value="08:30" />
+                  <select><option>每天</option><option>工作日</option><option>每周一</option></select>
+                  <span class="cap sub">需要你 · 昨天的事 · 建议 · 周一长任务小结</span>
+                  <span class="cap sub">对话 ✓ · 系统通知 ✗</span>
+                  <button class="btn ghost" style="padding:0 6px"><i data-i="x"></i></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card set">
+              <div class="sh"><span class="tt">主动程度</span><div class="seg" id="level"><button>关</button><button>少</button><button class="on">默认</button><button>多</button></div></div>
+              <div class="desc" id="level-desc">默认：需要你最多显示 5 张，建议每天最多 3 条。</div>
+              <div class="kv"><div class="l"><span>安静时段</span><span class="cap muted">时段外不推送、不更新角标</span></div><div class="row"><input type="time" value="21:30" style="height:28px;border:1px solid var(--border);border-radius:8px;padding:0 6px;background:var(--bg-app)"/> – <input type="time" value="08:30" style="height:28px;border:1px solid var(--border);border-radius:8px;padding:0 6px;background:var(--bg-app)"/></div></div>
+              <div class="kv"><div class="l"><span>「待你拍板」一出现就推到对话</span><span class="cap muted">默认关，只跟定时推送一起发</span></div><button class="sw"></button></div>
+              <div class="kv"><div class="l"><span>新开 Agent 会话时注入本项目的事</span><span class="cap muted">最多 5 行、约 150 Token；没有就不注入</span></div><button class="sw on"></button></div>
+              <div class="kv"><div class="l"><span>首页输入框下面显示</span><span class="cap muted">最多 3 条注意力最大的</span></div><button class="sw on"></button></div>
+              <div class="kv"><div class="l"><span>对话页快捷问句</span><span class="cap muted">状态问句 + 回答末尾的追问（每次回答多约 50 Token）</span></div><button class="sw on"></button></div>
+            </div>
+
+            <div class="card set">
+              <div class="sh"><span class="tt">新会话注入预览（当前项目：mnemo）</span></div>
+              <pre class="inject mono">[进行中的事] 本项目还没收口的：
+- 待用户拍板：V0 人工红线、stale 恢复、技能目录开发态保护（Antigravity · 12-10）
+- 进行中：Mnemo 1.0.0 打包 —— ad-hoc 签名未公证
+- 进行中：09 智忆主动层 —— 已定稿，原型做好了</pre>
+            </div>
+
+            <div class="card set">
+              <div class="sh"><span class="tt">各类卡片</span><span class="cap muted">点过「别再提醒这类」的会在这里关掉，可以改回来</span></div>
+              <div class="kinds">
+                <div class="kv"><span>待你拍板</span><button class="sw on"></button></div>
+                <div class="kv"><span>重复劳动</span><button class="sw on"></button></div>
+                <div class="kv"><span>答应过的事</span><button class="sw on"></button></div>
+                <div class="kv"><span>没人接的事</span><button class="sw on"></button></div>
+                <div class="kv"><span>看起来做完了</span><button class="sw on"></button></div>
+                <div class="kv"><span>反复踩的坑 → 写成规则</span><button class="sw on"></button></div>
+                <div class="kv"><span>依据变了</span><button class="sw on"></button></div>
+                <div class="kv"><span>停太久的计划文档</span><button class="sw"></button></div>
+                <div class="kv"><span>长任务停了</span><button class="sw on"></button></div>
+                <div class="kv"><span>Dreaming 推理建议（每天 ≤3）</span><button class="sw on"></button></div>
+                <div class="kv"><span>今天学到的</span><button class="sw on"></button></div>
+                <div class="kv"><span>暗示过的事</span><button class="sw on"></button></div>
+              </div>
+            </div>
+
+            <div class="card set">
+              <div class="sh"><span class="tt">近 30 天的反馈</span><span class="cap muted">被点「不感兴趣」多的类型会自动降权，这里能看到、能恢复</span></div>
+              <table class="fb">
+                <tr><th>类型</th><th>出了</th><th>处理了</th><th>接受率</th><th></th></tr>
+                <tr><td>待你拍板</td><td>14</td><td>12</td><td><div class="bar"><i style="width:86%"></i></div></td><td></td></tr>
+                <tr><td>重复劳动</td><td>9</td><td>6</td><td><div class="bar"><i style="width:67%"></i></div></td><td></td></tr>
+                <tr><td>停太久的计划文档</td><td>10</td><td>1</td><td><div class="bar"><i style="width:10%"></i></div></td><td><span class="cap" style="color:var(--warning-text)">已自动降权 · <a class="link">恢复</a></span></td></tr>
+              </table>
+            </div>
+
+            <div class="card set">
+              <div class="sh"><span class="tt">首次回扫</span><button class="btn pri" id="backfill">开始回扫</button></div>
+              <div class="desc">把近 14 天已整理好的会话动态（287 条）归成「事」，预计约 1 万 Token。只跑这一次，你点了才跑。</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+        <!-- 事的详情抽屉 -->
+      <div class="scrim" id="scrim"></div>
+      <aside class="drawer" id="drawer">
+        <div class="dh">
+          <div class="row" style="justify-content:space-between"><span class="tag t-neutral" id="d-status">进行中</span><button class="btn ghost" id="d-close" style="padding:0 6px"><i data-i="x"></i></button></div>
+          <div style="font-size:16px;font-weight:600" id="d-title">ifmscloud 光缆坐标异常</div>
+          <div class="src" id="d-meta"><span class="ag a">A</span>×5 <span class="ag c">C</span>×1 · 1 天 · 6 次会话</div>
+        </div>
+        <div class="db" id="d-body"></div>
+        <div class="df">
+          <button class="btn pri"><i data-i="resume"></i>在原 Agent 里继续</button>
+          <button class="btn" data-act="copy"><i data-i="copy"></i>复制接力提示词</button>
+          <button class="btn" data-act="done"><i data-i="check"></i>做完了</button>
+          <button class="btn">不做了</button>
+          <button class="btn ghost">合并</button>
+          <button class="btn ghost">改标题</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"><span id="toast-text"></span><a id="toast-undo">撤销</a></div>
+
+<script>
+/* ---------- 图标（lucide 线条，内联） ---------- */
+const P = {
+  dashboard: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  sparkles: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
+  brain: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  resume: '<polyline points="15 10 20 15 15 20"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  tag: '<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+};
+const svg = (n) => `<svg class="i" viewBox="0 0 24 24">${P[n] || ''}</svg>`;
+const paint = (root = document) => root.querySelectorAll('i[data-i]').forEach((el) => { el.outerHTML = svg(el.dataset.i); });
+paint();
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---------- 页面切换 ---------- */
+const TITLES = {
+  home: ['dashboard', '首页', '输入框下面多了最多 3 条注意力最大的'],
+  chat: ['chat', '对话', '和智忆助手的对话'],
+  pro: ['sparkles', '主动', '智忆从各 Agent 的对话和记忆里看出来的事'],
+};
+function go(page, tab) {
+  if (!TITLES[page]) { toast('原型里只做了首页、对话、主动三页'); return; }
+  $$('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + page));
+  $$('.rb[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === page));
+  const [ic, t, s] = TITLES[page];
+  $('#title').firstElementChild.outerHTML = svg(ic);
+  $('#title-text').textContent = t; $('#title-sub').textContent = s;
+  if (tab) setTab(tab);
+  if (page === 'chat') renderChips();
+  if (page !== 'pro') closeThread();
+}
+document.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-go]');
+  if (g) { e.preventDefault(); go(g.dataset.go, g.dataset.tab); }
+});
+
+/* ---------- 主动页分页 ---------- */
+function setTab(k) {
+  $$('.tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === k));
+  $$('.pane').forEach((p) => p.classList.toggle('on', p.id === 'p-' + k));
+}
+$$('.tab').forEach((t) => t.addEventListener('click', () => setTab(t.dataset.tab)));
+$$('.chipf').forEach((c) => c.addEventListener('click', () => {
+  $$('.chipf').forEach((x) => x.classList.toggle('on', x === c));
+  const f = c.dataset.f;
+  $$('#thread-list .thread').forEach((t) => { t.style.display = f === 'all' || t.dataset.kind === f ? '' : 'none'; });
+  if (f === 'done') toast('原型里没放已完成的事');
+}));
+
+/* ---------- 卡片动作 ---------- */
+let undoFn = null, tid = 0;
+function toast(text, undo) {
+  $('#toast-text').textContent = text;
+  $('#toast-undo').style.display = undo ? '' : 'none';
+  undoFn = undo || null;
+  $('#toast').classList.add('on');
+  clearTimeout(tid); tid = setTimeout(() => $('#toast').classList.remove('on'), 3200);
+}
+$('#toast-undo').addEventListener('click', () => { if (undoFn) undoFn(); $('#toast').classList.remove('on'); });
+
+function removeCard(id, msg) {
+  const els = $$(`[data-card="${id}"]`);
+  els.forEach((el) => { el.dataset.h = el.style.cssText; el.classList.add('gone'); setTimeout(() => (el.style.display = 'none'), 280); });
+  recount();
+  toast(msg, () => { els.forEach((el) => { el.classList.remove('gone'); el.style.display = ''; }); recount(); });
+}
+function recount() {
+  setTimeout(() => {
+    const need = $$('#p-need [data-card]').filter((e) => e.style.display !== 'none' && !e.classList.contains('gone')).length;
+    const idea = $$('#p-idea [data-card]').filter((e) => e.style.display !== 'none' && !e.classList.contains('gone')).length;
+    $('#cnt-need').textContent = need; $('#cnt-idea').textContent = idea;
+    const high = ['c1', 'c2', 'c3', 'c4'].filter((id) => { const e = $(`#p-need [data-card="${id}"]`); return e && e.style.display !== 'none' && !e.classList.contains('gone'); }).length;
+    $('#pro-badge').textContent = high; $('#pro-badge').style.display = high ? '' : 'none';
+  }, 300);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const card = b.closest('[data-card]'); const id = card && card.dataset.card;
+  switch (b.dataset.act) {
+    case 'answer': toast('会用 resume_command 在原 Agent 里打开那段会话（原型里只提示）'); break;
+    case 'dismiss': removeCard(id, '好的，这张 7 天内不再出现'); break;
+    case 'mute': removeCard(id, '这类卡片不再生成，也不再计算；在 主动 → 设置 里可以改回来'); break;
+    case 'done': if (id) removeCard(id, '已标成做完了，写进这件事的时间线'); else toast('已标成做完了'); break;
+    case 'keep': removeCard(id, '好，继续跟着；3 天后还没动静再提醒'); break;
+    case 'drop': removeCard(id, '已标成不做了'); break;
+    case 'review': toast('打开记忆复核列表，只列今天新增的'); break;
+    case 'idea': go('pro'); openThread('t1'); break;
+    case 'more': toast('收到，这类建议加 10 分'); break;
+    case 'nope': removeCard(id, '这条移除了，这类建议会减少'); break;
+    case 'proposal': toast('Dreaming 生成技能草稿，作为待确认提议出现在身份面板里'); break;
+    case 'track': removeCard(id, '已开一件新的事：「08 审计遗留问题」'); break;
+    case 'copy': toast('接力提示词已复制：这件事的状态、下一步、相关记忆和片段链接'); break;
+  }
+});
+
+/* ---------- 事的详情 ---------- */
+const THREADS = {
+  t1: { title: 'ifmscloud 光缆坐标异常', status: '进行中', meta: '<span class="ag a">A</span>×5 <span class="ag c">C</span>×1 · 1 天 · 6 次会话',
+    now: '根因定位到「资管无坐标时，默认坐标覆盖了真实坐标」；只分析了，还没改代码', next: '改资管同步的兜底坐标逻辑', block: '—',
+    tl: [
+      ['a', 'Antigravity', '12-10 11:11', '分析光缆路由经纬度异常点', '拿到 6 个 suspect 点，本机命令沙箱报错，转后端字段检索，根因未定位'],
+      ['a', 'Antigravity', '12-10 11:21', '排查光缆段经纬度异常点', '该段计数全 0、仅 6 个疑似点无坐标明细，定位到兜底默认坐标与清理接口计数问题'],
+      ['a', 'Antigravity', '12-10 11:22', '排查光缆段经纬度疑似异常点', '段 252854 报 6 个疑似点但 points 为空，转到资管同步链路查坐标覆盖'],
+      ['a', 'Antigravity', '12-10 11:25', '排查光缆路由经纬度疑似异常点', '252854 段查出 6 个疑似点，定位为默认坐标覆盖真实坐标', true],
+      ['c', 'Claude Code', '12-10 11:38', '排查光缆点坐标被改成长沙（ifmscloud-lt）', '定位为资管无坐标时默认坐标覆盖，本次仅分析未改代码'],
+    ],
+    loops: [],
+    mems: ['资管同步坐标丢失的根因排查路径（今天 · 智忆整理）'] },
+  t6: { title: '智忆记忆引擎 08 补强', status: '长任务 · 3 天', long: true, meta: '<span class="ag c">C</span>×9 <span class="ag a">A</span>×6 · 12-08 → 12-10',
+    now: '已实现；审计缺口已修，558 单测和 4 套集成测试通过', next: '跟进两项范围外遗留问题', block: '—',
+    tl: [
+      ['c', 'Claude Code', '12-08 10:10', '定稿智忆 08 记忆引擎对标补强方案', '方案写入 docs/plans/08，引用数据核实无误，代码未动'],
+      ['a', 'Antigravity', '12-08 10:15', '复核 08 方案并提出补充建议', '给出 9 条补充，含目录白名单豁免全局记忆等'],
+      ['a', 'Antigravity', '12-08 10:26', '核实并入 08 方案评审建议', '9 条建议经源码核实全部成立并入文档'],
+      ['c', 'Claude Code', '12-08 11:44', '实现 08 记忆引擎补强方案', '问题页 Wiki 后端全部完成、207 个记忆单测通过'],
+      ['c', 'Claude Code', '12-08 16:31', '08 对标补强收尾并更新文档', '549 单测全过，V0 降至 2.4%，文档与记忆库已更新', true],
+      ['a', 'Antigravity', '12-10 10:52', '复核 mnemo 记忆引擎改动', '提出 V0 人工红线、stale 恢复与技能目录开发态保护待拍板'],
+      ['c', 'Claude Code', '12-10 10:40', '复核 08 审计并修 4 处缺口', '4 处 Scope 边界全部修复，558 单测与 4 套集成测试通过'],
+    ],
+    loops: [['ask', '待你拍板：V0 人工红线、stale 恢复、技能目录开发态保护（Antigravity · 12-10）']],
+    mems: ['08 记忆引擎对标补强（Claude Code 原生记忆）', 'V0 规则核验不降人工内容（待确认）'],
+    weekly: '周一简报里的阶段小结：本周从方案定稿到实现、审计、修复走完一轮；还剩两项范围外问题和 3 个待拍板问题。' },
+};
+function genericThread(el) {
+  return { title: el.querySelector('.tl').childNodes[0].textContent.trim(), status: el.querySelector('.tl .tag').textContent,
+    meta: el.querySelector('.meta').innerHTML, now: el.querySelector('.line').textContent, next: el.querySelector('.next').textContent.replace(/^[^：]+：/, ''), block: '—',
+    tl: [['c', 'Claude Code', '12-10', el.querySelector('.tl').childNodes[0].textContent.trim(), el.querySelector('.line').textContent]], loops: [], mems: [] };
+}
+function openThread(id) {
+  const el = $(`#thread-list [data-thread="${id}"]`);
+  const t = THREADS[id] || genericThread(el);
+  $('#d-title').textContent = t.title;
+  $('#d-status').textContent = t.status;
+  $('#d-status').className = 'tag ' + (t.long ? 't-long' : t.status === '等你' ? 't-ask' : 't-neutral');
+  $('#d-meta').innerHTML = t.meta;
+  $('#d-body').innerHTML = `
+    <div class="statusbox"><span class="k">到哪了</span><span>${t.now}</span><span class="k">下一步</span><span>${t.next}</span><span class="k">卡在哪</span><span>${t.block}</span></div>
+    ${t.weekly ? `<div class="quote">${t.weekly}</div>` : ''}
+    ${t.loops.length ? `<div><div class="h2" style="margin-bottom:6px">打开的问题</div>${t.loops.map(([k, s]) => `<div class="row" style="margin:4px 0"><span class="tag t-ask">${k === 'ask' ? '待你拍板' : '答应过的'}</span><span>${s}</span></div>`).join('')}</div>` : ''}
+    <div><div class="h2" style="margin-bottom:8px">时间线 <span class="n">每格是一次会话，点了跳到历史会话</span></div>
+      <div class="tline">${t.tl.map(([a, n, time, ti, r, hl]) => `<div class="te${hl ? ' hl' : ''}"><div class="h"><span class="ag ${a}">${a.toUpperCase()}</span>${n}<span class="muted" style="font-weight:400">· ${time}</span>${hl ? '<span class="tag t-done" style="margin-left:4px">得出结论</span>' : ''}</div><div style="font-size:12.5px">${ti}</div><div class="r">${r}</div></div>`).join('')}</div>
+    </div>
+    ${t.mems.length ? `<div><div class="h2" style="margin-bottom:6px">相关记忆</div>${t.mems.map((m) => `<div class="row" style="margin:3px 0"><i data-i="brain"></i><a class="link">${m}</a></div>`).join('')}</div>` : ''}
+    <div class="cap muted">事由每小时整理自动维护；你改过的标题和状态，模型不会再覆盖。</div>`;
+  paint($('#d-body'));
+  $('#drawer').classList.add('on'); $('#scrim').classList.add('on');
+}
+function closeThread() { $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-thread]');
+  if (t && !e.target.closest('[data-act]')) { e.preventDefault(); if (!$('#v-pro').classList.contains('on')) go('pro'); setTab('thread'); openThread(t.dataset.thread); }
+});
+$('#scrim').addEventListener('click', closeThread);
+$('#d-close').addEventListener('click', closeThread);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeThread(); });
+
+/* ---------- 对话页：快捷问句 ---------- */
+const STATE_CHIPS = ['Antigravity 留给我的 3 个问题是什么？', '光缆坐标问题之前查到的结论是什么？', 'Mnemo 1.0.0 打包现在到哪了？', '今天的简报说了什么？'];
+let INTENT_CHIPS = ['这 3 个问题分别影响哪些代码？', 'stale 恢复以前是怎么定的？'];
+let used = new Set();
+let emptyMode = false;
+function renderChips() {
+  const box = $('#chips');
+  const pick = [];
+  if (!emptyMode) INTENT_CHIPS.forEach((q) => !used.has(q) && pick.push(['i', q]));
+  STATE_CHIPS.forEach((q) => !used.has(q) && pick.length < 4 && pick.push(['s', q]));
+  box.innerHTML = pick.slice(0, 4).map(([k, q]) => `<button class="chip" data-q="${q}"><span class="k ${k}"></span>${q}</button>`).join('');
+}
+const ANSWERS = {
+  '光缆坐标问题之前查到的结论是什么？': '今天 11:25 Antigravity 已经得出结论：段 252854 的 6 个疑似点，是<b>资管同步时没有坐标，兜底默认坐标覆盖了真实坐标</b>。11:38 Claude Code 在 ifmscloud-lt 又查到同一个结论。代码还没改，下一步是改资管同步的兜底坐标逻辑。<a class="link" data-thread="t1">看这件事的时间线</a>',
+  'Mnemo 1.0.0 打包现在到哪了？': '今天 11:52 Claude Code 用 build-mac.sh 打出 17MB 的 arm64 dmg，已经包含图谱修复；只做了 ad-hoc 签名，<b>还没公证</b>。装新包以后，已开着的 Agent 会话要重开才能换上新的 mnemo-mcp。',
+  '今天的简报说了什么？': '今天 08:30 的简报要点：需要你的有 2 件（08 复核的 3 个问题、Janus 告警走哪条路）；昨天 08 审计缺口全部修完；光缆坐标异常卡在改代码；建议今天先把 1.0.0 签名公证做掉。<a class="link" data-go="pro" data-tab="brief">看完整简报</a>',
+};
+function send(q) {
+  if (!q.trim()) return;
+  used.add(q);
+  if (emptyMode) { emptyMode = false; $('#msgs-inner').innerHTML = '<div class="sep">新话题 · 刚刚</div>'; }
+  const inner = $('#msgs-inner');
+  inner.insertAdjacentHTML('beforeend', `<div class="bubble-u">${q}</div>`);
+  const a = ANSWERS[q] || '（原型里的示例回答）这件事的来龙去脉我从记忆和历史会话里找到了，下面是要点……';
+  inner.insertAdjacentHTML('beforeend', `<div class="ans"><p>${a}</p><div class="foot">回答用了 1.2k Token · 刚刚</div></div>`);
+  INTENT_CHIPS = q.includes('光缆') ? ['这件事在哪些 Agent 里做过？', '兜底坐标逻辑在哪个文件？'] : q.includes('打包') ? ['公证要准备什么？', '旧会话怎么批量重开？'] : ['展开说说第 1 条', '打开主动页'];
+  $('#chat-input').value = ''; $('#chat-send').disabled = true; $('#chips').classList.remove('hide');
+  renderChips();
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+}
+document.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) send(c.dataset.q); });
+$('#chat-input').addEventListener('input', (e) => {
+  const has = !!e.target.value.trim();
+  $('#chips').classList.toggle('hide', has); $('#chat-send').disabled = !has;
+});
+$('#chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(e.target.value); } });
+$('#chat-send').addEventListener('click', () => send($('#chat-input').value));
+$('#chat-empty-btn').addEventListener('click', () => {
+  emptyMode = true;
+  $('#msgs-inner').innerHTML = `<div class="welcome"><div class="e">🧠</div><div style="font-size:18px;font-weight:600">有什么想问的？</div><div class="muted">下面的问句是按你现在的状态生成的，不再是写死的示例</div></div>`;
+  renderChips();
+});
+
+/* ---------- 设置里的交互 ---------- */
+document.addEventListener('click', (e) => { const s = e.target.closest('.sw'); if (s) s.classList.toggle('on'); });
+const LEVEL_DESC = { '关': '关：不再计算、不推送、不注入。动态里也不会再有主动运行的记录。', '少': '少：只出「待你拍板」和「答应过的事」，建议每天最多 1 条。', '默认': '默认：需要你最多显示 5 张，建议每天最多 3 条。', '多': '多：需要你最多 8 张，建议每天最多 5 条，分数线降 10 分。' };
+$$('#level button').forEach((b) => b.addEventListener('click', () => { $$('#level button').forEach((x) => x.classList.toggle('on', x === b)); $('#level-desc').textContent = LEVEL_DESC[b.textContent]; }));
+$('#add-push').addEventListener('click', () => {
+  $('#push-list').insertAdjacentHTML('beforeend', `<div class="push" style="margin-top:8px">
+    <button class="sw on"></button><span class="k">「需要你」汇总</span><input type="time" value="14:00" />
+    <select><option>工作日</option><option>每天</option></select>
+    <span class="cap sub">只列需要你的；没有就不推</span><span class="cap sub">对话 ✓ · 系统通知 ✗</span>
+    <button class="btn ghost" style="padding:0 6px">${svg('x')}</button></div>`);
+});
+document.addEventListener('click', (e) => { const x = e.target.closest('.push .btn.ghost'); if (x) x.closest('.push').remove(); });
+$('#backfill').addEventListener('click', (e) => { e.target.textContent = '回扫中… 3/9 个项目'; e.target.disabled = true; setTimeout(() => { e.target.textContent = '已完成 · 归出 31 件事'; }, 1600); });
+
+/* ---------- 顶栏 ---------- */
+$('#annot-btn').addEventListener('click', (e) => { document.body.classList.toggle('annot'); e.currentTarget.classList.toggle('on'); });
+$('#theme-btn').addEventListener('click', (e) => {
+  const d = document.documentElement.classList.toggle('dark');
+  e.currentTarget.innerHTML = svg(d ? 'sun' : 'moon') + (d ? '浅色' : '深色');
+});
+
+go('pro');
+</script>
+</body>
+</html>

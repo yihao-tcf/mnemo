@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 590" width="1290" height="590" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8F8B80"/>
+    </marker>
+    <style>
+      .h{font-size:16px;font-weight:700;fill:#1F1E1D}
+      .hs{font-size:12px;fill:#8F8B80}
+      .t{font-size:14px;font-weight:600;fill:#1F1E1D}
+      .s{font-size:12px;fill:#6B6862}
+      .m{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:13px;font-weight:600}
+      .row{fill:#FFFFFF;stroke:#E3DFD4}
+      .l{stroke:#8F8B80;stroke-width:1.5;fill:none}
+    </style>
+  </defs>
+
+  <rect width="1290" height="590" rx="20" fill="#FAF9F5"/>
+
+  <!-- Vault -->
+  <rect x="40" y="40" width="560" height="450" rx="14" fill="#FBF1EB" stroke="#EBC9B8"/>
+  <text x="60" y="72" class="h">Vault · ~/.mnemo/vault/</text>
+  <text x="580" y="72" class="hs" text-anchor="end">记忆真身，可用 Obsidian 打开</text>
+  <g>
+    <rect class="row" x="56" y="90" width="528" height="54" rx="10"/>
+    <text x="74" y="113" class="m" fill="#C2613F">MEMORY.md</text>
+    <text x="74" y="133" class="s">全局常驻快照，≤ 200 行，由 Dreaming 维护</text>
+    <rect class="row" x="56" y="152" width="528" height="54" rx="10"/>
+    <text x="74" y="175" class="m" fill="#C2613F">identity/</text>
+    <text x="74" y="195" class="s">USER.md · IDENTITY.md · SOUL.md</text>
+    <rect class="row" x="56" y="214" width="528" height="54" rx="10"/>
+    <text x="74" y="237" class="m" fill="#C2613F">rules/</text>
+    <text x="74" y="257" class="s">AGENTS.md · spaces/&lt;空间&gt;.md</text>
+    <rect class="row" x="56" y="276" width="528" height="54" rx="10"/>
+    <text x="74" y="299" class="m" fill="#C2613F">daily/YYYY-MM-DD.md</text>
+    <text x="74" y="319" class="s">每日笔记，人机共写、只追加</text>
+    <rect class="row" x="56" y="338" width="528" height="54" rx="10"/>
+    <text x="74" y="361" class="m" fill="#C2613F">spaces/&lt;空间&gt;/</text>
+    <text x="74" y="381" class="s">MEMORY.md · wiki/&lt;问题页&gt;.md</text>
+  </g>
+  <text x="60" y="424" class="t">在外部编辑器里改了文件</text>
+  <text x="60" y="446" class="s">每日笔记重新解析人工内容 · 身份 / 规则重新下发受控块</text>
+  <text x="60" y="466" class="s">Wiki 更新索引并标记「人工修订」，之后不会被覆盖</text>
+
+  <!-- 文件监听 -->
+  <path class="l" d="M602,240 H663" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="l" d="M807,240 H868" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="665" y="200" width="140" height="80" rx="12" fill="#FFFFFF" stroke="#D97757" stroke-width="1.5"/>
+  <text x="735" y="234" class="t" text-anchor="middle">文件监听</text>
+  <text x="735" y="256" class="s" text-anchor="middle">双向同步</text>
+  <g class="s" text-anchor="middle">
+    <text x="735" y="312">写文件前先记内容哈希</text>
+    <text x="735" y="332">哈希一致 = 自己写的</text>
+    <text x="735" y="352">不会来回触发</text>
+    <text x="735" y="384">启动时全量比对一次</text>
+    <text x="735" y="404">补上没运行期间的修改</text>
+  </g>
+
+  <!-- SQLite -->
+  <rect x="870" y="40" width="380" height="450" rx="14" fill="#F1F4F8" stroke="#C9D3DF"/>
+  <text x="890" y="72" class="h">~/.mnemo/mnemo.db</text>
+  <text x="1230" y="72" class="hs" text-anchor="end">SQLite 账本与索引</text>
+  <g>
+    <rect class="row" x="886" y="90" width="348" height="54" rx="10" stroke="#C9D3DF"/>
+    <text x="904" y="113" class="m" fill="#4F6680">memory_item / memory_version</text>
+    <text x="904" y="133" class="s">记忆条目与修改历史</text>
+    <rect class="row" x="886" y="152" width="348" height="54" rx="10" stroke="#C9D3DF"/>
+    <text x="904" y="175" class="m" fill="#4F6680">fts_memory / fts_note</text>
+    <text x="904" y="195" class="s">全文索引</text>
+    <rect class="row" x="886" y="214" width="348" height="54" rx="10" stroke="#C9D3DF"/>
+    <text x="904" y="237" class="m" fill="#4F6680">wiki_page / wiki_link</text>
+    <text x="904" y="257" class="s">问题页与双链</text>
+    <rect class="row" x="886" y="276" width="348" height="54" rx="10" stroke="#C9D3DF"/>
+    <text x="904" y="299" class="m" fill="#4F6680">dream_run / dream_step / *_backup</text>
+    <text x="904" y="319" class="s">Dreaming 审计与回滚快照</text>
+    <rect class="row" x="886" y="338" width="348" height="54" rx="10" stroke="#C9D3DF"/>
+    <text x="904" y="361" class="m" fill="#4F6680">work_thread / work_loop / work_card</text>
+    <text x="904" y="381" class="s">主动层：事、打开的问题、卡片</text>
+    <rect class="row" x="886" y="400" width="348" height="54" rx="10" stroke="#C9D3DF"/>
+    <text x="904" y="423" class="m" fill="#4F6680">vault_file</text>
+    <text x="904" y="443" class="s">文件内容哈希，用来防回环</text>
+  </g>
+
+  <!-- 其他数据 -->
+  <rect x="40" y="512" width="1210" height="50" rx="12" fill="#FFFFFF" stroke="#E6E3D9"/>
+  <text x="60" y="542" class="t">其他数据</text>
+  <text x="140" y="542" class="s"><tspan class="m" font-size="12.5" fill="#3D3B37">session-index.db</tspan> 会话分段索引　·　<tspan class="m" font-size="12.5" fill="#3D3B37">usage.db</tspan> 用量与 MCP / Skill 配置　·　<tspan class="m" font-size="12.5" fill="#3D3B37">settings.json</tspan> 设置　·　Vault 目录可在设置里更换</text>
+</svg>

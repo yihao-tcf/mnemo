@@ -1,0 +1,6 @@
+# 本机连不上 index.crates.io，改用清华 TUNA 镜像（只影响本项目）
+[source.crates-io]
+replace-with = "tuna"
+
+[source.tuna]
+registry = "sparse+https://mirrors.tuna.tsinghua.edu.cn/crates.io-index/"

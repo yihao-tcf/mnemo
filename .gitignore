@@ -1,0 +1,27 @@
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/
+.claude/
+
+# 本地备份与安装包
+.backup/
+*.dmg
+
+# 依赖与构建产物
+node_modules/
+dist/
+app/src-tauri/target/
+app/src-tauri/gen/
+app/src-tauri/binaries/
+
+# 第三方评测数据集（下载方式见 bench/README.md）
+bench/data/
+
+# 本地环境
+.env
+.env.*
+*.log
+
+# 原型托管配置
+prototype/.openai/

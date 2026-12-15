@@ -1,0 +1,27 @@
+//! 各 Agent 的会话解析器。zcode 只给已有会话打来源标记，见 `zcode.rs`。
+pub mod agy;
+mod blocks;
+pub mod claude;
+pub mod codex;
+pub mod copilot;
+pub mod cursor;
+pub mod custom;
+pub(crate) mod cursor_editor;
+mod codex_items;
+pub mod dsh;
+pub mod hermes;
+pub mod kimi;
+pub mod kiro;
+pub mod mcode;
+pub mod octop;
+pub mod openclaw;
+pub mod opencode;
+mod opencode_blocks;
+pub mod pi;
+mod pi_blocks;
+pub mod qoder;
+pub mod qwen;
+pub mod qwenwork;
+pub mod workbuddy;
+pub mod zcode;
+pub(crate) mod utils;
