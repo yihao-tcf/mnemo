@@ -3,6 +3,7 @@ name = "mnemo"
 version = "1.0.0"
 description = "智忆 Mnemo · 个人 Agent 记忆系统"
 edition = "2021"
+license = "MIT"
 rust-version = "1.85.0"
 # 有两个程序（智忆本体 + mnemo-mcp），打包时以本体为主程序
 default-run = "mnemo"

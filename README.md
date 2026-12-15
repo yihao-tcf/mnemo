@@ -9,7 +9,7 @@
 
 `Tauri 2` · `Rust` · `React + TypeScript` · `SQLite + Markdown` · `MCP`
 
-[上手指南](docs/上手指南.md) · [核心功能](#核心功能) · [架构](#核心架构) · [记忆存储](#记忆存储管理) · [接入方式](#接入-agent-的四种方式) · [从源码构建](#从源码构建)
+[上手指南](docs/上手指南.md) · [MIT 许可证](LICENSE) · [核心功能](#核心功能) · [架构](#核心架构) · [记忆存储](#记忆存储管理) · [接入方式](#接入-agent-的四种方式) · [从源码构建](#从源码构建)
 
 ![首页](docs/assets/screenshots/01-home.png)
 
@@ -257,3 +257,7 @@ cd app && pnpm dev
 
 - 会话读取与阅读页移植自 [cc-switch](https://github.com/farion1231/cc-switch)（MIT），许可证见 `app/src-tauri/src/session_manager/LICENSE-cc-switch`；
 - 轨迹视图的样式取自 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的 Trajectory 组件（MIT）。
+
+## 许可证
+
+[MIT](LICENSE)
