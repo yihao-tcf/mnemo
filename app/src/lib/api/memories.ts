@@ -726,6 +726,8 @@ export type MemoryDraft = Pick<MemoryItem, "kind" | "title" | "description" | "b
 
 export const memoriesApi = {
   // 模型服务
+export type VikingMode = "local" | "openviking" | "hybrid";
+export type VikingProfile = { name: string; url: string; managed: boolean; account: string; user: string };
   providers: () => memoryCall<LlmProvider[]>("providers"),
   saveProvider: (id: string | null, input: LlmProviderInput) => memoryCall<LlmProvider>("saveProvider", { id, input }),
   deleteProvider: (id: string) => memoryCall<boolean>("deleteProvider", { id }),
@@ -765,6 +767,12 @@ export const memoriesApi = {
   /** 记忆条目、笔记 / Wiki 两套索引的规模（设置 → 索引） */
   indexStats: () => memoryCall<{ memories: number; activeMemories: number; noteDays: number; wikiPages: number; noteChunks: number }>("indexStats"),
   /** 重建记忆条目 / 笔记 Wiki 的全文索引 */
+  saveViking: (input: VikingProfile & { api_key: string }) => memoryCall("vikingSave", { input }),
+  switchViking: (id: string) => memoryCall("vikingSwitch", { id }),
+  vikingMode: (id: string, mode: VikingMode) => memoryCall("vikingMode", { id, mode }),
+  vikingHook: (id: string, allow: boolean) => memoryCall("vikingHook", { id, allow }),
+  vikingStatus: () => memoryCall<{ mode?: VikingMode; hook?: boolean; profiles?: { id: string; info: Partial<VikingProfile> }[]; current?: string; enabled: boolean; root?: string | null; error?: string | null; pending: number; synced: number }>("vikingStatus"),
+  configureViking: (enabled: boolean) => memoryCall("vikingConfigure", { enabled }),
   rebuildIndex: (which: "memories" | "notes" | "usage") => memoryCall<{ count: number }>("rebuildIndex", { which }),
   /** 每日笔记 / Wiki 段落关键词检索（同 MCP memory_search 的 notes 区） */
   searchNotes: (req: { query: string; since?: string; until?: string; topK?: number }) => memoryCall<NoteHit[]>("searchNotes", req),

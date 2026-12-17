@@ -216,6 +216,7 @@ export interface WikiVersion {
   size: number;
 }
 export interface WikiPageView {
+  contentSource?: "OpenViking" | "local" | "pending" | "offline" | "missing";
   page: WikiPage;
   content: string;
   body: string;

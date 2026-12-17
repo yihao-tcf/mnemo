@@ -162,6 +162,24 @@ export function IndexSettings() {
   const [confirmRebuild, setConfirmRebuild] = useState(false);
   // 记忆条目、笔记 / Wiki 的索引随写入自动更新，这里只看规模
   const stats = useQuery({ queryKey: ["memory", "indexStats"], queryFn: memoriesApi.indexStats, refetchOnMount: "always" });
+  const viking = useQuery({ queryKey: ["memory", "viking"], queryFn: memoriesApi.vikingStatus, refetchInterval: 4000 });
+  const vk = "mnemo.retrieval.viking";
+  const initial = { name: "", url: "http://localhost:1933", managed: false, account: "default", user: "default", api_key: "" };
+  const [draft, setDraft] = useState<typeof initial | null>(null);
+  const profiles = viking.data?.profiles ?? [];
+  const current = profiles.find(p => p.id === viking.data?.current)?.info;
+  const [savingViking, setSavingViking] = useState(false);
+  const changeViking = (action: () => Promise<unknown>) => run(async () => {
+    setSavingViking(true);
+    try {
+      await action();
+      setDraft(null);
+      await viking.refetch();
+    } finally {
+      setSavingViking(false);
+    }
+  });
+  const configureViking = (enabled: boolean) => changeViking(() => memoriesApi.configureViking(enabled));
   if (status.isLoading || query.isLoading) return <Loader2 className="h-4 w-4 animate-spin text-fg-3" />;
   if (status.isError || !status.data) return <p className="text-body text-danger-text">{extractErrorMessage(status.error)}</p>;
   if (!retrieval) return <p className="text-body text-danger-text">{extractErrorMessage(query.error)}</p>;
@@ -170,6 +188,87 @@ export function IndexSettings() {
   const k = "mnemo.retrieval.indexSettings";
   return (
     <>
+      <SettingsBlock title="OpenViking">
+        <SettingsCard>
+          <SettingsRow label={t(`${vk}.connection`)}
+            description={<span className="break-all">{current?.url ?? "http://localhost:1933 · ~/.openviking/ovcli.conf"}<br />{t(`${vk}.help`)}</span>}
+            control={<div className="flex flex-wrap gap-2">
+              {profiles.length > 0 && <select className={cn(fieldClass, "max-w-40")} aria-label={t(`${vk}.connection`)}
+                disabled={savingViking || viking.data?.enabled || !!draft} value={viking.data?.current}
+                onChange={e => { const id = e.target.value; void changeViking(() => memoriesApi.switchViking(id)); }}>
+                {profiles.map(p => <option key={p.id} value={p.id}>{p.info.name ?? "ovcli.conf"}</option>)}
+              </select>}
+              {!draft && !viking.data?.enabled && <>
+                {current?.name && <Button disabled={savingViking} onClick={() => setDraft({ ...initial, ...current })}>{t(`${vk}.edit`)}</Button>}
+                <Button disabled={savingViking} onClick={() => setDraft(initial)}>{t(`${vk}.add`)}</Button>
+              </>}
+            </div>} />
+          {draft && <fieldset disabled={savingViking} className="grid gap-3 p-4 text-body">
+            <label>{t(`${vk}.type`)}
+              <select className={fieldClass} value={draft.managed ? "managed" : "oss"} onChange={e => {
+                const managed = e.target.value === "managed";
+                setDraft({ ...initial, name: draft.name, managed, ...(managed ? { url: "https://api.vikingdb.cn-beijing.volces.com/openviking", account: "", user: "" } : {}) });
+              }}>
+                <option value="oss">{t(`${vk}.oss`)}</option>
+                <option value="managed">{t(`${vk}.managed`)}</option>
+              </select>
+            </label>
+            {(["name", "url", "api_key", "account", "user"] as const).map(field =>
+              draft.managed && (field === "account" || field === "user") ? null :
+              <label key={field}>{t(`${vk}.${field === "api_key" ? "key" : field}`)}
+                <Input type={field === "api_key" ? "password" : "text"} autoComplete="off" value={draft[field]}
+                  onChange={e => setDraft({ ...draft, [field]: e.target.value })} />
+              </label>)}
+            <div className="flex justify-end gap-2">
+              <Button onClick={() => setDraft(null)}>{t(`${vk}.cancel`)}</Button>
+              <Button disabled={!draft.name.trim() || !draft.api_key.trim() || !draft.url.trim()}
+                onClick={() => changeViking(() => memoriesApi.saveViking(draft))}>{t(`${vk}.save`)}</Button>
+            </div>
+          </fieldset>}
+          <SettingsSwitchRow
+            label={t("mnemo.retrieval.vikingEnable")}
+            description={t("mnemo.retrieval.vikingHelp")}
+            checked={viking.data?.enabled ?? false}
+            disabled={savingViking || !!draft || !viking.data}
+            onCheckedChange={configureViking}
+          />
+          {viking.data?.enabled && viking.data.current && (
+            <SettingsRow label={t("mnemo.retrieval.vikingMode")} description={t("mnemo.retrieval.vikingModeHelp")}
+              control={<select className={fieldClass} aria-label={t("mnemo.retrieval.vikingMode")}
+                disabled={savingViking || !!draft} value={viking.data.mode ?? "hybrid"}
+                onChange={e => {
+                  const id = viking.data?.current;
+                  const mode = e.target.value;
+                  if (id && (mode === "local" || mode === "openviking" || mode === "hybrid"))
+                    void changeViking(() => memoriesApi.vikingMode(id, mode));
+                }}>
+                <option value="local">{t("mnemo.retrieval.vikingLocalSearch")}</option>
+                <option value="openviking">OpenViking</option>
+                <option value="hybrid">{t("mnemo.retrieval.vikingHybrid")}</option>
+              </select>} />
+          )}
+          {viking.data?.enabled && viking.data.current && viking.data.mode !== "local" && (
+            <SettingsSwitchRow
+              label={t("mnemo.retrieval.vikingHook")}
+              description={t("mnemo.retrieval.vikingHookHelp")}
+              checked={!!viking.data.hook}
+              disabled={savingViking || !!draft}
+              onCheckedChange={(allow) => {
+                const id = viking.data?.current;
+                if (id) changeViking(() => memoriesApi.vikingHook(id, allow));
+              }}
+            />
+          )}
+          {viking.error && <p role="alert">{extractErrorMessage(viking.error)}</p>}
+          {viking.data?.enabled && (
+            <SettingsRow
+              label={t("mnemo.retrieval.vikingCounts", { synced: viking.data.synced, pending: viking.data.pending })}
+              description={<span className="break-all">{viking.data.root}{viking.data.error && <span className="block text-danger-text" role="alert">{viking.data.error}</span>}</span>}
+              control={<Button disabled={savingViking} onClick={() => configureViking(true)}>{t("mnemo.retrieval.vikingVerify")}</Button>}
+            />
+          )}
+        </SettingsCard>
+      </SettingsBlock>
       <SettingsBlock title={t("mnemo.retrieval.settings.index")} help={{ title: t("mnemo.retrieval.settings.index"), body: t(`${k}.overviewHelp`) }}>
         <SettingsCard>
           <SettingsRow

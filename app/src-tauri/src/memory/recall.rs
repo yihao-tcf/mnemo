@@ -348,6 +348,14 @@ pub(crate) fn valid_on(m: &MemoryItem, day: &str) -> bool {
 }
 
 pub fn search(conn: &Connection, req: &RecallRequest) -> Result<RecallOutput, String> {
+    search_inner(conn, req, false)
+}
+
+pub fn search_hook(conn: &Connection, req: &RecallRequest) -> Result<RecallOutput, String> {
+    search_inner(conn, req, true)
+}
+
+fn search_inner(conn: &Connection, req: &RecallRequest, hook: bool) -> Result<RecallOutput, String> {
     let query = req.query.trim();
     if query.is_empty() {
         return Err("query 不能为空".into());
@@ -394,7 +402,14 @@ pub fn search(conn: &Connection, req: &RecallRequest) -> Result<RecallOutput, St
     // 3. 向量
     let mut vector_models = Vec::new();
     let mode = req.vectors.as_deref().unwrap_or("all");
-    if mode != "none" {
+    if hook || mode == "all" {
+        let ids = super::viking_sync::find_scoped(conn, "memory", query, hook);
+        if !ids.is_empty() {
+            vector_models.push("OpenViking".to_owned());
+            ranks.push(("openviking".into(), ids, 1.0));
+        }
+    }
+    if mode != "none" && super::viking_sync::local_vectors(conn) {
         let vq = if content.is_empty() { query } else { content };
         for model in embed::active_models(None).into_iter().filter(|m| mode == "all" || m.is_local()) {
             let Ok(qv) = embed::embed_query(&model, vq) else { continue };
@@ -845,10 +860,12 @@ fn memory_vectors(conn: &Connection, model_id: &str, include_inactive: bool, inc
 /// 给还没有向量的记忆补向量（各启用的向量模型；远程模型只在用户确认过时才发）。返回补了多少条
 pub fn embed_pending() -> usize {
     let models = embed::active_models(None);
+    let Ok(conn) = store::open() else { return 0 };
+    if !super::viking_sync::local_vectors(&conn) { return 0; }
     if models.is_empty() {
         return 0;
     }
-    let (Ok(vconn), Ok(conn)) = (open_vectors(), store::open()) else { return 0 };
+    let Ok(vconn) = open_vectors() else { return 0 };
     // 不设条数上限：以前只取最近 2000 条，老条目永远补不上向量
     let texts: Vec<String> = conn
         .prepare("SELECT title, description, body FROM memory_item WHERE status = 'active' AND archived_at IS NULL")
@@ -921,6 +938,7 @@ pub const SEMANTIC_NEAR_MARGIN: f64 = 0.3;
 /// 只用已启用的向量模型，新条目按入库时的文本嵌入（文档对文档比）；没配模型、模型连不上都返回空，不报错。只比有效、未归档的
 pub fn semantic_similar(conn: &Connection, title: &str, description: &str, body: &str, limit: usize) -> Vec<(MemoryItem, f32)> {
     let doc = vec_text_of(title, description, body);
+    if !super::viking_sync::local_vectors(conn) { return vec![]; }
     let mut best: HashMap<String, f32> = HashMap::new();
     for model in embed::active_models(None) {
         let Ok(v) = embed::embed_doc(&model, &doc) else { continue };

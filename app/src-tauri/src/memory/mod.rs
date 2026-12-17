@@ -59,6 +59,8 @@ pub mod notes;
 pub mod notes_index;
 pub mod observe;
 pub mod profile;
+mod openviking;
+mod viking_sync;
 pub mod push;
 pub mod recall;
 pub mod replay;
@@ -82,6 +84,7 @@ pub fn start_background() {
         return;
     }
     std::thread::spawn(|| {
+    viking_sync::start();
         let n = crate::retrieval::embed::migrate_legacy();
         if n > 0 {
             log::info!("旧的向量模型配置已迁移到模型服务：{n} 个");

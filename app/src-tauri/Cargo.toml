@@ -61,6 +61,9 @@ notify = { version = "6", default-features = false, features = ["macos_fsevent"]
 
 
 # ⌘Q 连按两次 / 长按退出：要直接看 AppKit 的按键事件（是否按键重复、何时松开）
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_System_Power", "Win32_System_SystemInformation", "Win32_UI_Input_KeyboardAndMouse"] }
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

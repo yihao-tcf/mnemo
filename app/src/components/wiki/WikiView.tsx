@@ -391,6 +391,7 @@ function PageView({ id, opener, onOpenTitle, onDeleted }: { id: string; opener: 
               <FolderSelect value={p.folder ?? null} folders={knownFolders} onChange={(f) => void move(f)} />
               <span>{t(`${k}.updatedAt`, { time: fmtTime(p.updatedAt) })}</span>
               {p.lastDreamId && <span className="font-mono">{p.lastDreamId}</span>}
+              {v.contentSource && v.contentSource !== "local" && <Pill>{v.contentSource === "OpenViking" ? "OpenViking" : t(v.contentSource === "missing" ? "mnemo.retrieval.vikingMissing" : v.contentSource === "offline" ? "mnemo.retrieval.vikingOffline" : "mnemo.retrieval.vikingLocal")}</Pill>}
               <span className="min-w-0 truncate font-mono" title={v.path}>{v.path}</span>
             </div>
             {p.summary && mode === "read" && <p className="m-0 text-body text-fg-2">{stripCitations(p.summary)}</p>}
@@ -766,14 +767,26 @@ function CreateDialog({ spaces, folders, defaultSpace, onClose, onCreated }: { s
   const [question, setQuestion] = useState("");
   const [folder, setFolder] = useState<string | null>(null);
   const [now, setNow] = useState(false);
+  const [sourceFile, setSourceFile] = useState<File>();
   const [busy, setBusy] = useState(false);
   const submit = async () => {
-    if (!title.trim() || !space) return;
+    if (!title.trim() || !space || busy) return;
     setBusy(true);
     try {
-      const p = await brainApi.createWikiPage(space, title.trim(), { question: question.trim() || undefined, folder: folder ?? undefined });
+      let body: string | undefined;
+      if (sourceFile) {
+        try {
+          if (sourceFile.size > 1024 * 1024 || !/\.(md|markdown|txt)$/i.test(sourceFile.name)) throw new Error();
+          body = new TextDecoder("utf-8", { fatal: true }).decode(await sourceFile.arrayBuffer());
+          if (!body.trim() || body.includes("\0")) throw new Error();
+        } catch {
+          toast.error(t("mnemo.retrieval.vikingFileError"));
+          return;
+        }
+      }
+      const p = await brainApi.createWikiPage(space, title.trim(), { question: question.trim() || undefined, folder: folder ?? undefined, body });
       toast.success(t(`${k}.created`));
-      if (now && question.trim()) {
+      if (!sourceFile && now && question.trim()) {
         await brainApi
           .generateWikiPage(p.pageId)
           .then(() => toast.success(t(`${e}.generating`)))
@@ -816,6 +829,14 @@ function CreateDialog({ spaces, folders, defaultSpace, onClose, onCreated }: { s
             </Select>,
           )}
           {field(t(`${e}.nameLabel`), <Input autoFocus value={title} onChange={(ev) => setTitle(ev.target.value)} placeholder={t(`${e}.namePlaceholder`)} />)}
+          {field(t("mnemo.retrieval.vikingImport"), <Input type="file" accept=".md,.markdown,.txt" disabled={busy} onChange={(ev) => {
+            const file = ev.target.files?.[0];
+            setSourceFile(file);
+            if (file) {
+              setNow(false);
+              if (!title.trim() || title === sourceFile?.name.replace(/\.[^.]+$/, "")) setTitle(file.name.replace(/\.[^.]+$/, ""));
+            }
+          }} />)}
           {field(
             t(`${e}.questionLabel`),
             <Input value={question} maxLength={200} onChange={(ev) => setQuestion(ev.target.value)} onKeyDown={(ev) => ev.key === "Enter" && !ev.nativeEvent.isComposing && void submit()} placeholder={t(`${e}.questionPlaceholder`)} />,
@@ -827,7 +848,7 @@ function CreateDialog({ spaces, folders, defaultSpace, onClose, onCreated }: { s
             </div>
           </div>
           <label className="flex items-center gap-2 text-body">
-            <Checkbox checked={now} disabled={!question.trim()} onCheckedChange={(v) => setNow(v === true)} />
+            <Checkbox checked={now} disabled={!!sourceFile || !question.trim()} onCheckedChange={(v) => setNow(v === true)} />
             {t(`${e}.generateNow`)}
           </label>
         </div>

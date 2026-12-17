@@ -538,7 +538,7 @@ fn recall_context(agent: &str, format: Format, input: &HookInput, global_only: b
         scope: Some(super::connector::Scope::for_caller(input.cwd.as_deref())).filter(|s| !s.unrestricted()),
         ..Default::default()
     };
-    let out = match recall::search(&conn, &req) {
+    let out = match recall::search_hook(&conn, &req) {
         Ok(o) => o,
         Err(e) => {
             log(&json!([]), 0, "error", Some(&e));

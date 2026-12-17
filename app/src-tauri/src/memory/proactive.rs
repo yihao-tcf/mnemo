@@ -1612,7 +1612,7 @@ mod tests {
         let conn = store::test_conn();
         let now = journal::now_ms();
         let d = temp_dir("doc");
-        let doc = format!("{d}/09-plan.md");
+        let doc = std::path::Path::new(&d).join("09-plan.md").to_string_lossy().into_owned();
         std::fs::write(&doc, "# 09\n\n> 状态：已实现并验证（2026-12-10）\n").unwrap();
         let mut t = create_thread(&conn, "09 主动层", None, now).unwrap();
         t.doc_anchor = Some(doc.clone());

@@ -4481,6 +4481,23 @@ pub fn cancel() -> Result<Value, String> {
 // ─── 调度门禁 ────────────────────────────────────────────────────────────────
 
 /// 键鼠空闲秒数（macOS：ioreg 的 HIDIdleTime，纳秒）
+#[cfg(windows)]
+pub fn hid_idle_secs() -> Option<u64> {
+    use windows_sys::Win32::{
+        System::SystemInformation::GetTickCount,
+        UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+    };
+    let mut input = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    // SAFETY: writable session-local structure with cbSize set. Both clocks wrap at 32 bits.
+    unsafe {
+        if GetLastInputInfo(&mut input) == 0 {
+            return None;
+        }
+        Some(u64::from(GetTickCount().wrapping_sub(input.dwTime)) / 1000)
+    }
+}
+
+#[cfg(not(windows))]
 pub fn hid_idle_secs() -> Option<u64> {
     let out = Command::new("ioreg").args(["-c", "IOHIDSystem", "-d", "4"]).output().ok()?;
     let s = String::from_utf8_lossy(&out.stdout);
@@ -4490,6 +4507,15 @@ pub fn hid_idle_secs() -> Option<u64> {
 }
 
 /// 是否接着电源（读不到电池信息的台式机算接电源）
+#[cfg(windows)]
+pub fn on_ac_power() -> bool {
+    use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    let mut power = SYSTEM_POWER_STATUS::default();
+    // SAFETY: the OS fills a valid writable buffer. Unknown power must not bypass AC-only.
+    unsafe { GetSystemPowerStatus(&mut power) != 0 && power.ACLineStatus == 1 }
+}
+
+#[cfg(not(windows))]
 pub fn on_ac_power() -> bool {
     match Command::new("pmset").args(["-g", "batt"]).output() {
         Ok(o) => {
@@ -6224,7 +6250,7 @@ mod tests {
         let mut brain = ScriptBrain(Default::default());
         let mut ctx = test_ctx(store::test_conn(), &mut brain, "dr_rg");
         let v = project_tool(&mut ctx, &dirs, "project_rg_search", &json!({ "pattern": "needle_x" })).unwrap();
-        let lines: Vec<String> = v["matches"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect();
+        let lines: Vec<String> = v["matches"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().replace('\\', "/")).collect();
         assert!(lines.iter().any(|l| l.contains("src/a.ts")), "{lines:?}");
         assert!(lines.iter().all(|l| !l.contains("dist/") && !l.contains(".min.js")), "{lines:?}");
         assert!(lines.iter().all(|l| l.chars().count() <= MATCH_LINE_MAX + 1), "长行要截断");

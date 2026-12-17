@@ -38,6 +38,12 @@ fn human_secret_check(args: &Value, texts: &[&str]) -> Result<(), String> {
 
 pub fn dispatch(action: &str, args: &Value) -> Result<Value, String> {
     match action {
+        "vikingSave" => super::viking_sync::save_profile(args["input"].clone()),
+        "vikingSwitch" => super::viking_sync::switch_profile(&store::open()?, arg_str(args, "id")?),
+        "vikingMode" => super::viking_sync::set_mode(&store::open()?, arg_str(args, "id")?, arg_str(args, "mode")?),
+        "vikingHook" => super::viking_sync::hook_consent(&store::open()?, arg_str(args, "id")?, args["allow"].as_bool().ok_or("缺少 allow")?),
+        "vikingStatus" => super::viking_sync::status(&store::open()?),
+        "vikingConfigure" => super::viking_sync::configure(&store::open()?, args["enabled"].as_bool().ok_or("缺少 enabled")?),
         // ── 模型服务 ──
         "providers" => Ok(json!(llm::list()?)),
         "saveProvider" => llm::save(args["id"].as_str(), &input_of(args)?).map(|p| json!(p)),
@@ -468,6 +474,12 @@ pub fn dispatch(action: &str, args: &Value) -> Result<Value, String> {
             let (space_id, title) = (arg_str(args, "spaceId")?, arg_str(args, "title")?);
             if space_id.contains('/') || space_id.contains('\\') || !vault::is_safe_rel(&wiki::rel_of(space_id, &wiki::slug_of(title))) {
                 return Err("指定的空间不存在".into());
+            }
+            if let Some(body) = args["body"].as_str() {
+                if body.len() > 1024 * 1024 || body.contains('\0') {
+                    return Err("Wiki 正文应为 1 MiB 以内的文本".into());
+                }
+                human_secret_check(args, &[title, body])?;
             }
             let page = wiki::create_question_page(
                 &conn,

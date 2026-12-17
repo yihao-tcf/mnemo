@@ -61,6 +61,7 @@ pub fn ensure_schema(conn: &Connection) -> rusqlite::Result<()> {
     migrate_05(conn)?;
     super::usage::ensure_schema(conn)?;
     migrate_08(conn)?;
+    super::viking_sync::schema(conn)?;
     super::assistant::ensure_schema(conn)?;
     super::notes_index::ensure_schema(conn)?;
     super::work::ensure_schema(conn)?;

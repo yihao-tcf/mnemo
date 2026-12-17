@@ -680,8 +680,13 @@ pub fn write(s: &mut Server, args: &Value) -> Result<Value, String> {
         if results.iter().all(|r| r.get("error").is_some()) {
             return Err(results.iter().filter_map(|r| r["error"].as_str()).collect::<Vec<_>>().join("；"));
         }
-        std::thread::spawn(recall::embed_pending);
-        Ok(json!({ "results": results, "message": "已写入智忆，可靠度 0.7，等人工复核。" }))
+        let message = if results.iter().all(|r| r["status"] == "duplicate") {
+            "发现相近记忆，本次未新增。请查看 similar 后决定是否更新。"
+        } else {
+            std::thread::spawn(recall::embed_pending);
+            "请逐条查看 results 中的 status 或 error，duplicate 表示未新增。"
+        };
+        Ok(json!({ "results": results, "message": message }))
     })
 }
 
@@ -784,6 +789,21 @@ pub fn write_one_in(conn: &rusqlite::Connection, it: &Value, writer: &str, agent
                     for (m, c) in recall::semantic_similar(conn, &item.title, &item.description, &item.body, 3) {
                         if close.len() >= 5 || !scope.sees_item(&m) || m.owner == "agent_native" || close.iter().any(|v| v["id"] == m.memory_id.as_str()) {
                             continue;
+                    let query = format!("{} {}", item.title, item.description);
+                    let ids = if super::sensitive::topic_of(&item).is_none() {
+                        super::viking_sync::duplicates(conn, &query)
+                    } else {
+                        Vec::new()
+                    };
+                    for m in store::get_many(conn, &ids)? {
+                        if close.len() >= 5 || m.status != "active" || m.archived_at.is_some() || !scope.sees_item(&m)
+                            || m.owner == "agent_native" || close.iter().any(|v| v["id"] == m.memory_id.as_str()) {
+                            continue;
+                        }
+                        let mut line = recall::index_line(&m);
+                        line["match"] = json!("openviking");
+                        close.push(line);
+                    }
                         }
                         let mut line = recall::index_line(&m);
                         line["match"] = json!("semantic");

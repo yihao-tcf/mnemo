@@ -489,12 +489,16 @@ pub fn outlinks(conn: &Connection, id: &str) -> Result<Vec<Value>, String> {
 /// 一页的全部内容：正文、反向链接、出链、证据记忆、新鲜度
 pub fn read(conn: &Connection, id: &str) -> Result<Value, String> {
     let p = get(conn, id)?.ok_or("没有这个 Wiki 页")?;
-    let content = vault::read(&p.file_path).unwrap_or_default();
+    let (content, source) = match vault::read(&p.file_path) {
+        Some(local) => super::viking_sync::wiki_content(conn, id, local),
+        None => (String::new(), "missing"),
+    };
     let doc = split(&content);
     let evidence = store::get_many(conn, &p.sources)?;
     let pending = pending_count(conn, &p);
     Ok(json!({
         "page": Page { tags: doc.tags.clone(), ..p.clone() },
+        "contentSource": source,
         "content": content,
         "body": doc.body,
         "hash": vault::hash(&content),
@@ -1502,6 +1506,16 @@ pub fn search_pages(conn: &Connection, space_id: Option<&str>, query: &str, top_
         }
     }
     // 问题 / 标题本身和提问的词重合：再加一点（问题段落在索引里，这里补标题）
+    for (rank, id) in super::viking_sync::find(conn, "wiki", query).iter().enumerate() {
+        let Some(page) = get(conn, id)? else { continue };
+        if space_id.is_some_and(|s| s != page.space_id) { continue; }
+        let boost = 1.0 / (rank + 1) as f64;
+        if let Some(hit) = per.iter_mut().find(|p| p.0 == page.file_path) {
+            hit.1 += boost;
+        } else if let Some(content) = vault::read(&page.file_path) {
+            per.push((page.file_path, boost, split(&content).body.to_owned()));
+        }
+    }
     let q = text::token_set(&query.to_lowercase());
     let mut out: Vec<(f64, Value)> = Vec::new();
     for (rel, score, snippet) in per {
