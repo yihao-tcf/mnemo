@@ -31,7 +31,7 @@ const MAX_READ_BYTES: u64 = 2 * 1024 * 1024;
 const DESCRIPTION_CHARS: usize = 160;
 
 /// 支持读取记忆的 Agent，顺序即设置页、记忆页的顺序
-pub const MEMORY_AGENTS: [&str; 12] = ["claude", "codex", "qoder", "workbuddy", "qwenwork", "hermes", "kimi", "qwen", "kiro", "octop", "muse", "cma"];
+pub const MEMORY_AGENTS: [&str; 13] = ["claude", "codex", "qoder", "qoder_cn", "workbuddy", "qwenwork", "hermes", "kimi", "qwen", "kiro", "octop", "muse", "cma"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Layout {
@@ -52,7 +52,7 @@ fn layout_of(agent: &str) -> Option<Layout> {
         "claude" => Layout::ClaudeProjects,
         "codex" | "hermes" | "cma" => Layout::Plain,
         "muse" => Layout::Muse,
-        "qoder" => Layout::Qoder,
+        "qoder" | "qoder_cn" => Layout::Qoder,
         "workbuddy" => Layout::WorkBuddy,
         "qwenwork" => Layout::QwenAwareness,
         "kimi" => Layout::KimiVault,
@@ -68,6 +68,7 @@ pub fn default_root(agent: &str) -> Option<PathBuf> {
     Some(match agent {
         "claude" => crate::config::get_claude_config_dir().join("projects"),
         "codex" => crate::codex_config::get_codex_config_dir().join("memories"),
+        "qoder_cn" => crate::qoder_config::cn_dir().join("memories"),
         "qoder" => crate::qoder_config::data_dir().join("memories"),
         "workbuddy" => crate::workbuddy_config::data_dir(),
         // 千问办公的会话库在应用数据目录里，记忆在家目录下，两者不相关
@@ -373,7 +374,7 @@ fn load_file(slot: &Slot, path: &Path) -> Option<MemoryFile> {
     };
     let title = field(&["name", "title"]).or_else(|| first_heading(&doc.body)).unwrap_or(stem);
     let description = field(&["description", "summary"]).or_else(|| first_paragraph(&doc.body)).map(|d| truncate_chars(&d, DESCRIPTION_CHARS));
-    let memory_type = field(&["type", "category"]).or_else(|| (slot.agent == "qoder").then(|| slot.group.clone()).flatten());
+    let memory_type = field(&["type", "category"]).or_else(|| (slot.agent == "qoder" || slot.agent == "qoder_cn").then(|| slot.group.clone()).flatten());
     let keywords = doc
         .frontmatter_lists
         .iter()
@@ -400,7 +401,7 @@ fn load_file(slot: &Slot, path: &Path) -> Option<MemoryFile> {
         scope: slot.scope,
         project_dir: slot.project_dir.clone(),
         project_label: slot.project_label.clone(),
-        group: if slot.agent == "qoder" { None } else { slot.group.clone() },
+        group: if slot.agent == "qoder" || slot.agent == "qoder_cn" { None } else { slot.group.clone() },
         kind,
         title,
         description,

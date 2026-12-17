@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// 智忆独有、需要这里导入的 Agent
-pub(crate) const MNEMO_APPS: &[&str] = &["qoder", "qwenwork", "hermes", "openclaw"];
+pub(crate) const MNEMO_APPS: &[&str] = &["qoder", "qoder_cn", "qwenwork", "hermes", "openclaw"];
 
 /// 游标键前缀；改了解析口径时递增，让已同步过的文件重读（已入库的请求由主键挡住）
 const CURSOR_PREFIX: &str = "mnemo:v1:";
@@ -348,7 +348,7 @@ fn meta_requests(provider: &str, path: &Path) -> Vec<Request> {
 
 /// 整份读一个文件的请求：Qoder（Claude Code 格式）逐行读，其余用会话解析器的结果
 fn file_requests(provider: &str, path: &Path, allow_sidechain: bool) -> Vec<Request> {
-    if provider == "qoder" && sqlite_db(path).is_none() {
+    if matches!(provider, "qoder" | "qoder_cn") && sqlite_db(path).is_none() {
         let Ok(file) = std::fs::File::open(path) else { return Vec::new() };
         let mut requests = Vec::new();
         let mut index = HashMap::new();
@@ -369,7 +369,7 @@ fn session_files(session: &SessionMeta) -> Vec<(PathBuf, bool)> {
     let path = PathBuf::from(source);
     let subagent = session.relation.as_deref() == Some("subagent");
     let mut files = vec![(path.clone(), subagent)];
-    if matches!(session.provider_id.as_str(), "claude" | "qoder") && !subagent {
+    if matches!(session.provider_id.as_str(), "claude" | "qoder" | "qoder_cn") && !subagent {
         let dir = path.with_extension("").join("subagents");
         if let Ok(entries) = std::fs::read_dir(dir) {
             let mut extra: Vec<_> = entries

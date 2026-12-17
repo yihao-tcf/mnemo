@@ -40,7 +40,10 @@ pub enum Access {
 
 fn norm(p: &str) -> String {
     let p = crate::settings::expand_home(p.trim());
-    let s = p.to_string_lossy().trim_end_matches('/').to_string();
+    let s = p.to_string_lossy();
+    #[cfg(windows)]
+    let s = s.replace('\\', "/");
+    let s = s.trim_end_matches('/').to_string();
     if s.is_empty() {
         "/".into()
     } else {
@@ -73,7 +76,7 @@ pub fn access_with(cfg: &ConnectSettings, cwd: Option<&str>) -> Access {
     }
     let c = norm(cwd.unwrap_or_default());
     // 拿不准就当不允许：相对路径不认
-    if !c.starts_with('/') {
+    if (!c.starts_with('/') && !std::path::Path::new(&c).is_absolute()) || c.split('/').any(|p| p == "..") {
         return Access::Denied;
     }
     // worktree 跟主仓库一起判断
@@ -447,7 +450,7 @@ fn entry(agent: &str, part: &str) -> Option<Entry> {
 }
 
 /// 第一次改动前备份（已有备份不覆盖，保留用户原始配置），再原子写入
-fn write_backed(path: &Path, text: &str) -> Result<(), String> {
+fn backup_target(path: &Path) -> Result<(), String> {
     if path.exists() {
         let bak = PathBuf::from(format!("{}.mnemo-bak", path.display()));
         if !bak.exists() {
@@ -456,6 +459,11 @@ fn write_backed(path: &Path, text: &str) -> Result<(), String> {
     } else if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
+    Ok(())
+}
+
+fn write_backed(path: &Path, text: &str) -> Result<(), String> {
+    backup_target(path)?;
     crate::config::atomic_write(path, text.as_bytes()).map_err(|e| format!("写入 {} 失败：{e}", path.display()))
 }
 
@@ -473,6 +481,7 @@ enum McpFormat {
     OpenCode,
     /// Codex：`config.toml` 的 `[mcp_servers.名]`
     Codex,
+    Dsh,
 }
 
 struct McpTarget {
@@ -495,6 +504,9 @@ fn mcp_targets() -> Vec<McpTarget> {
     let app_support = h.join("Library/Application Support");
     let t = |agent, path: PathBuf, detect: PathBuf, format| McpTarget { agent, path, detect, format };
     vec![
+        t("dsh", crate::dsh_config::profile_path("desktop"), crate::dsh_config::data_dir().join("sessions"), McpFormat::Dsh),
+        t("qoder_cn", h.join(".qoder-cn/settings.json"), h.join(".qoder-cn"), McpFormat::Json { typed: true }),
+        t("workbuddy", hook::workbuddy_dir().join("mcp.json"), hook::workbuddy_dir(), McpFormat::Json { typed: true }),
         t("claude", claude_json, crate::config::get_claude_config_dir(), McpFormat::Json { typed: true }),
         t("codex", codex.join("config.toml"), codex.clone(), McpFormat::Codex),
         t("gemini", h.join(".gemini/settings.json"), h.join(".gemini/settings.json"), McpFormat::Json { typed: false }),
@@ -515,7 +527,7 @@ fn mcp_targets() -> Vec<McpTarget> {
 }
 
 /// 计划里标「待实测」的：不写，只给可复制的配置（装好、确认格式后再加进上面的表）
-const MCP_PENDING: [&str; 11] = ["droid", "codebuddy", "workbuddy", "kimi", "trae", "trae_cn", "qoder", "windsurf", "zed", "goose", "warp"];
+const MCP_PENDING: [&str; 10] = ["droid", "codebuddy", "kimi", "trae", "trae_cn", "qoder", "windsurf", "zed", "goose", "warp"];
 
 fn mcp_target(agent: &str) -> Option<McpTarget> {
     mcp_targets().into_iter().find(|t| t.agent == agent)
@@ -532,6 +544,7 @@ fn server_value(format: McpFormat, bin: &str) -> Value {
         McpFormat::Cline => json!({ "command": bin, "args": [], "disabled": false }),
         McpFormat::Copilot => json!({ "type": "local", "command": bin, "args": [], "tools": ["*"] }),
         McpFormat::OpenCode => json!({ "type": "local", "command": [bin], "enabled": true }),
+        McpFormat::Dsh => json!({ "type": "stdio", "command": bin, "args": [] }),
         McpFormat::Codex => json!({ "command": bin, "args": [] }),
     }
 }
@@ -583,6 +596,14 @@ fn current_server(t: &McpTarget, name: &str) -> Result<Option<(Option<String>, V
     if !t.path.exists() {
         return Ok(None);
     }
+    if t.format == McpFormat::Dsh {
+        let text = std::fs::read_to_string(&t.path).map_err(|e| e.to_string())?;
+        let entry = crate::dsh_config::existing_mcp_entry(&text, name).map_err(|e| e.to_string())?;
+        return Ok(entry.map(|row| {
+            let cmd = row["config"]["command"].as_str().map(str::to_owned);
+            (cmd, json!({"disabled": row["disabled"].as_bool().unwrap_or(false)}))
+        }));
+    }
     if t.format == McpFormat::Codex {
         let doc = read_toml(&t.path)?;
         let Some(item) = doc.get("mcp_servers").and_then(|s| s.get(name)) else { return Ok(None) };
@@ -605,7 +626,8 @@ pub fn mcp_status(agent: &str) -> Value {
         Ok(Some((cmd, v))) => {
             // 同名的 HTTP 接入（url）也算我们的（手动加的 streamable HTTP）
             let http = v["url"].as_str().is_some_and(|u| u.contains("127.0.0.1") && u.contains("/mcp"));
-            (true, is_ours(cmd.as_deref()) || http, cmd, None)
+            ((v["disabled"] != true && v["enabled"] != false) || !is_ours(cmd.as_deref()),
+             is_ours(cmd.as_deref()) || http, cmd, None)
         }
         Ok(None) => (false, false, None, None),
         Err(e) => (false, false, None, Some(e)),
@@ -645,6 +667,13 @@ pub fn mcp_install(agent: &str) -> Result<Value, String> {
 }
 
 /// 把我们的服务合并写进一个配置文件（保留其他内容；同名的别人的服务就停下；已经一样就不写）
+fn edit_dsh(t: &McpTarget, name: &str, spec: Option<&Value>) -> Result<(), String> {
+    backup_target(&t.path)?;
+    crate::dsh_config::sync_mcp_files_and_commit(
+        std::slice::from_ref(&t.path), name, spec, || Ok(()),
+    ).map_err(|e| e.to_string())
+}
+
 fn install_target(t: &McpTarget, name: &str, bin: &str) -> Result<(), String> {
     if let Some((cmd, v)) = current_server(t, name)? {
         let http = v["url"].as_str().is_some_and(|u| u.contains("127.0.0.1") && u.contains("/mcp"));
@@ -658,6 +687,9 @@ fn install_target(t: &McpTarget, name: &str, bin: &str) -> Result<(), String> {
             // 用户手动接的 HTTP：不覆盖
             return Ok(());
         }
+    }
+    if t.format == McpFormat::Dsh {
+        return edit_dsh(t, name, Some(&server_value(t.format, bin)));
     }
     if t.format == McpFormat::Codex {
         let mut doc = read_toml(&t.path)?;
@@ -675,11 +707,25 @@ fn install_target(t: &McpTarget, name: &str, bin: &str) -> Result<(), String> {
             write_backed(&t.path, &next)?;
         }
     } else {
-        let server = server_value(t.format, bin);
+        let mut server = server_value(t.format, bin);
         let mut root = read_json(&t.path)?;
         let key = servers_key(t.format);
         if !root.get(key).is_some_and(Value::is_object) {
             root[key] = json!({});
+        }
+        if matches!(t.agent, "workbuddy" | "qoder_cn") {
+            if let Some(existing) = root[key].get(name) {
+                server = existing.clone();
+                server["command"] = json!(bin);
+                server["type"] = json!("stdio");
+                if server["disabled"] == true { server["disabled"] = json!(false); }
+                if server["enabled"] == false { server["enabled"] = json!(true); }
+            }
+            if t.agent == "workbuddy" {
+                if server["env"].is_null() { server["env"] = json!({}); }
+                if !server["env"].is_object() { return Err("MCP env 格式错误".into()); }
+                server["env"]["MNEMO_CLIENT"] = json!("workbuddy");
+            }
         }
         if root[key].get(name) != Some(&server) {
             root[key][name] = server;
@@ -693,6 +739,9 @@ fn install_target(t: &McpTarget, name: &str, bin: &str) -> Result<(), String> {
 /// 去掉我们的那一项（不是我们的不动）；返回有没有改
 fn uninstall_target(t: &McpTarget, name: &str) -> Result<bool, String> {
     let Some((cmd, _)) = current_server(t, name)? else { return Ok(false) };
+    if t.format == McpFormat::Dsh && is_ours(cmd.as_deref()) {
+        return edit_dsh(t, name, None).map(|()| true);
+    }
     if !is_ours(cmd.as_deref()) {
         return Ok(false);
     }
@@ -814,7 +863,7 @@ pub fn rename_mcp(new_name: &str) -> Result<Value, String> {
 // ─── 总览、统计、等级 ────────────────────────────────────────────────────────
 
 /// 会话能被智忆直接读到的 Agent（`session_manager` 的解析器，加上外壳应用 ZCode）
-pub const READABLE: [&str; 19] = ["codex", "claude", "qoder", "qwenwork", "opencode", "openclaw", "hermes", "copilot", "mcode", "pi", "qwen", "cursor", "kiro", "octop", "dsh", "agy", "workbuddy", "kimi", "zcode"];
+pub const READABLE: [&str; 20] = ["codex", "claude", "qoder", "qoder_cn", "qwenwork", "opencode", "openclaw", "hermes", "copilot", "mcode", "pi", "qwen", "cursor", "kiro", "octop", "dsh", "agy", "workbuddy", "kimi", "zcode"];
 
 /// 会话能读到（解析器，或者钩子回写已经有了内容）
 pub fn readable(agent: &str) -> bool {
@@ -839,6 +888,8 @@ pub struct Stats {
     pub recalls: i64,
     pub injected_chars: i64,
     pub mcp_calls: i64,
+    pub connections: i64,
+    pub failed_calls: i64,
     pub writes: i64,
     pub annotations: i64,
     pub last_at: Option<i64>,
@@ -877,12 +928,20 @@ pub fn stats(days: i64) -> HashMap<String, Stats> {
         }
     }
     if let Ok(j) = journal::open() {
-        if let Ok(mut st) = j.prepare("SELECT c.client_name, COUNT(*), MAX(t.created_at) FROM tool_call t JOIN mcp_connection c ON c.conn_id = t.conn_id WHERE t.created_at >= ?1 GROUP BY c.client_name") {
-            let rows = st.query_map([since], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, i64>(1)?, r.get::<_, Option<i64>>(2)?)));
-            for (client, n, last) in rows.into_iter().flatten().flatten() {
+        if let Ok(mut st) = j.prepare("SELECT client_name, COUNT(*) FROM mcp_connection WHERE started_at >= ?1 GROUP BY client_name") {
+            let rows = st.query_map([since], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, i64>(1)?)));
+            for (client, n) in rows.into_iter().flatten().flatten() {
+                if let Some(agent) = super::mcp_tools::agent_of(client.as_deref()) {
+                    out.entry(agent).or_default().connections += n;
+                }
+            }
+        }
+        if let Ok(mut st) = j.prepare("SELECT c.client_name, COUNT(*), MAX(t.created_at), t.status = 'ok' FROM tool_call t JOIN mcp_connection c ON c.conn_id = t.conn_id WHERE t.created_at >= ?1 GROUP BY c.client_name, t.status") {
+            let rows = st.query_map([since], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, i64>(1)?, r.get::<_, Option<i64>>(2)?, r.get::<_, bool>(3)?)));
+            for (client, n, last, ok) in rows.into_iter().flatten().flatten() {
                 let Some(agent) = super::mcp_tools::agent_of(client.as_deref()) else { continue };
                 let s = out.entry(agent).or_default();
-                s.mcp_calls += n;
+                if ok { s.mcp_calls += n; } else { s.failed_calls += n; }
                 s.last_at = s.last_at.max(last);
             }
         }
@@ -926,8 +985,8 @@ pub fn overview() -> Value {
         let detected = [hook_st.as_ref(), Some(&mcp), guide_st.as_ref(), skill_st.as_ref()].into_iter().flatten().any(|v| v["detected"].as_bool() == Some(true));
         let st = stats.get(&id).cloned().unwrap_or_default();
         let triggered = st.starts + st.recalls + st.mcp_calls + st.writes + st.annotations > 0;
-        let ever = hook_st.as_ref().is_some_and(|h| h["lastTriggered"].is_object()) || st.last_at.is_some();
-        let hint = if (hook_on || mcp_on) && !ever {
+        let ever = hook_st.as_ref().is_some_and(|h| h["lastTriggered"].is_object()) || st.starts + st.recalls > 0;
+        let hint = if hook_on && !ever {
             Some("装了却从没触发过：去检查（钩子的「检查」能实际跑一次）")
         } else {
             None
@@ -1123,6 +1182,20 @@ pub fn scope_note() -> &'static str {
 mod tests {
     use super::*;
 
+    #[test]
+    fn separate_cn_and_workbuddy_registration() {
+        assert!(mcp_target("qoder").is_none());
+        assert!(!MCP_PENDING.contains(&"qoder_cn"));
+        let cn = mcp_target("qoder_cn").unwrap();
+        assert_eq!(Some(cn.path.clone()), hook::config_path("qoder_cn"));
+        assert_ne!(Some(cn.path), hook::config_path("qoder"));
+        assert_eq!(mcp_target("workbuddy").unwrap().path, hook::workbuddy_dir().join("mcp.json"));
+        let targets = skill::targets();
+        let path = |id: &str| targets.iter().find(|t| t.agent == id).unwrap().path.clone();
+        assert_ne!(path("qoder"), path("qoder_cn"));
+        assert!(path("workbuddy").ends_with("skills/mnemo/SKILL.md"));
+    }
+
     fn cfg(scope: &str, dirs: &[&str]) -> ConnectSettings {
         ConnectSettings { scope: scope.into(), dirs: dirs.iter().map(|s| s.to_string()).collect(), ..Default::default() }
     }
@@ -1250,6 +1323,20 @@ mod tests {
         assert_eq!(level(true, true, false), "C");
         assert_eq!(level(false, false, true), "D");
         assert_eq!(level(false, false, false), "E");
+    }
+
+    #[test]
+    fn dsh_desktop_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cordis.patch.yml");
+        let t = McpTarget { agent: "dsh", path, detect: dir.path().into(), format: McpFormat::Dsh };
+        install_target(&t, "other", "foreign").unwrap();
+        assert!(install_target(&t, "other", "mnemo-mcp").is_err());
+        install_target(&t, "mnemo", "mnemo-mcp").unwrap();
+        install_target(&t, "mnemo", "mnemo-mcp").unwrap();
+        assert!(uninstall_target(&t, "mnemo").unwrap());
+        assert!(current_server(&t, "mnemo").unwrap().is_none());
+        assert_eq!(current_server(&t, "other").unwrap().unwrap().0.as_deref(), Some("foreign"));
     }
 
     #[test]

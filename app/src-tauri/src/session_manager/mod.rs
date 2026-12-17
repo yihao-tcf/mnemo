@@ -103,10 +103,11 @@ pub(crate) struct SessionScan {
 pub(crate) fn scan_sessions_with_status() -> SessionScan {
     use providers::utils::ScanStatus;
     type Scanner = fn(&mut ScanStatus) -> Vec<SessionMeta>;
-    let scanners: [(&str, Scanner); 19] = [
+    let scanners: [(&str, Scanner); 20] = [
         ("codex", codex::scan_sessions_with_status),
         ("claude", claude::scan_sessions_with_status),
         ("qoder", qoder::scan_sessions_with_status),
+        ("qoder_cn", qoder::scan_cn),
         ("qwenwork", qwenwork::scan_sessions_with_status),
         ("opencode", opencode::scan_sessions_with_status),
         ("openclaw", openclaw::scan_sessions_with_status),
@@ -199,7 +200,7 @@ pub fn load_messages(provider_id: &str, source_path: &str) -> Result<Vec<Session
         "agy" => agy::load_messages(path),
         "hermes" => hermes::load_messages(path),
         "workbuddy" => workbuddy::load_messages(path),
-        "qoder" => qoder::load_messages(path),
+        "qoder" | "qoder_cn" => qoder::load_messages(path),
         "kimi" => kimi::load_messages(path),
         "copilot" => copilot::load_messages(path),
         "pi" => pi::load_messages(path),
@@ -246,6 +247,7 @@ fn provider_roots(provider_id: &str) -> Result<Vec<PathBuf>, String> {
         "workbuddy" => workbuddy::session_roots(),
         "agy" => agy::session_roots(),
         "qoder" => qoder::session_roots(),
+        "qoder_cn" => qoder::cn_roots(),
         "qwenwork" => qwenwork::session_roots(),
         "kimi" => kimi::session_roots(),
         "copilot" => copilot::session_roots(),

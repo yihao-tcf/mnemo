@@ -87,6 +87,7 @@ pub fn target_defs() -> Vec<TargetDef> {
         TargetDef { agent: "agy", name: "Antigravity / Gemini", modes: vec!["managed_block", "standalone_file"], category: "coding", default_path: h(".gemini/GEMINI.md"), project_file: None },
         TargetDef { agent: "cursor", name: "Cursor", modes: vec!["standalone_file"], category: "coding", default_path: h(".cursor/rules/mnemo.mdc"), project_file: None },
         TargetDef { agent: "windsurf", name: "Windsurf", modes: vec!["managed_block"], category: "coding", default_path: h(".codeium/windsurf/memories/global_rules.md"), project_file: None },
+        TargetDef { agent: "qoder_cn", name: "Qoder CN", modes: vec!["standalone_file"], category: "coding", default_path: h(".qoder-cn/rules/mnemo.md"), project_file: None },
         TargetDef { agent: "qoder", name: "Qoder", modes: vec!["standalone_file"], category: "coding", default_path: h(".qoder/rules/mnemo.md"), project_file: None },
         TargetDef { agent: "openclaw", name: "OpenClaw", modes: vec!["workspace_files"], category: "chat", default_path: h(".openclaw/workspace"), project_file: None },
         TargetDef { agent: "muse", name: "Muse", modes: vec!["workspace_files"], category: "chat", default_path: home().to_string_lossy().into_owned(), project_file: None },

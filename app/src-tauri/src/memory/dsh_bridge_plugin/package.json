@@ -1,0 +1,12 @@
+{
+  "name": "mnemo-dsh-bridge",
+  "version": "1.0.0",
+  "description": "Mnemo context hook bridge for DeepSeek Harness",
+  "type": "module",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./package.json": "./package.json"
+  },
+  "license": "MIT"
+}

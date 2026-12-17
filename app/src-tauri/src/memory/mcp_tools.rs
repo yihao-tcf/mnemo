@@ -26,6 +26,9 @@ pub fn agent_of(client: Option<&str>) -> Option<String> {
     for (k, id) in [
         ("claude", "claude"),
         ("codex", "codex"),
+        ("qoderclicn", "qoder_cn"),
+        ("qoder-cn", "qoder_cn"),
+        ("dsh-mcp-client", "dsh"),
         ("qoder", "qoder"),
         ("opencode", "opencode"),
         ("codebuddy", "codebuddy"),
@@ -786,9 +789,6 @@ pub fn write_one_in(conn: &rusqlite::Connection, it: &Value, writer: &str, agent
                 let mut close: Vec<Value> = similar.iter().filter(|(m, j)| *j >= 0.5 && scope.sees_item(m)).map(|(m, _)| recall::index_line(m)).collect();
                 // 换了说法的同一件事字面比不出来：配了向量模型时再按语义找（学 Mnemon），标上余弦
                 if !same {
-                    for (m, c) in recall::semantic_similar(conn, &item.title, &item.description, &item.body, 3) {
-                        if close.len() >= 5 || !scope.sees_item(&m) || m.owner == "agent_native" || close.iter().any(|v| v["id"] == m.memory_id.as_str()) {
-                            continue;
                     let query = format!("{} {}", item.title, item.description);
                     let ids = if super::sensitive::topic_of(&item).is_none() {
                         super::viking_sync::duplicates(conn, &query)
@@ -804,6 +804,9 @@ pub fn write_one_in(conn: &rusqlite::Connection, it: &Value, writer: &str, agent
                         line["match"] = json!("openviking");
                         close.push(line);
                     }
+                    for (m, c) in recall::semantic_similar(conn, &item.title, &item.description, &item.body, 3) {
+                        if close.len() >= 5 || !scope.sees_item(&m) || m.owner == "agent_native" || close.iter().any(|v| v["id"] == m.memory_id.as_str()) {
+                            continue;
                         }
                         let mut line = recall::index_line(&m);
                         line["match"] = json!("semantic");
@@ -1058,6 +1061,9 @@ mod tests {
     fn maps_client_names() {
         assert_eq!(agent_of(Some("claude-code")).as_deref(), Some("claude"));
         assert_eq!(agent_of(Some("codex-mcp-client")).as_deref(), Some("codex"));
+        assert_eq!(agent_of(Some("qoderclicn")).as_deref(), Some("qoder_cn"));
+        assert_eq!(agent_of(Some("qodercli")).as_deref(), Some("qoder"));
+        assert_eq!(agent_of(Some("dsh-mcp-client")).as_deref(), Some("dsh"));
         assert_eq!(agent_of(Some("whatever")), None);
         assert_eq!(strs(&json!("a, b")), vec!["a", "b"]);
     }

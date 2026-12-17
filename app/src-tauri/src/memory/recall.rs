@@ -691,7 +691,8 @@ pub fn agent_name(id: &str) -> String {
     match id {
         "claude" => "Claude Code",
         "codex" => "Codex",
-        "qoder" => "Qoder",
+        "qoder" => "Qoder (Global)",
+        "qoder_cn" => "Qoder CN",
         "workbuddy" => "WorkBuddy",
         "qwenwork" => "千问办公",
         "hermes" => "Hermes",
@@ -859,9 +860,9 @@ fn memory_vectors(conn: &Connection, model_id: &str, include_inactive: bool, inc
 
 /// 给还没有向量的记忆补向量（各启用的向量模型；远程模型只在用户确认过时才发）。返回补了多少条
 pub fn embed_pending() -> usize {
-    let models = embed::active_models(None);
     let Ok(conn) = store::open() else { return 0 };
     if !super::viking_sync::local_vectors(&conn) { return 0; }
+    let models = embed::active_models(None);
     if models.is_empty() {
         return 0;
     }
@@ -937,8 +938,8 @@ pub const SEMANTIC_NEAR_MARGIN: f64 = 0.3;
 /// 换了说法的相近记忆（学 Mnemon `remember` 返回语义候选）：[`similar`] 只比字面，同一件事换个说法就漏掉。
 /// 只用已启用的向量模型，新条目按入库时的文本嵌入（文档对文档比）；没配模型、模型连不上都返回空，不报错。只比有效、未归档的
 pub fn semantic_similar(conn: &Connection, title: &str, description: &str, body: &str, limit: usize) -> Vec<(MemoryItem, f32)> {
-    let doc = vec_text_of(title, description, body);
     if !super::viking_sync::local_vectors(conn) { return vec![]; }
+    let doc = vec_text_of(title, description, body);
     let mut best: HashMap<String, f32> = HashMap::new();
     for model in embed::active_models(None) {
         let Ok(v) = embed::embed_doc(&model, &doc) else { continue };

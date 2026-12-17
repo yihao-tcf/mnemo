@@ -26,6 +26,7 @@
 //! | Kiro CLI V3 | `~/.kiro/hooks/mnemo-recall.json`（我们自己的文件，`version: "v1"`） | SessionStart | UserPromptSubmit（提问也在 USER_PROMPT 环境变量） | 纯文本 |
 //! | Cline | `~/Documents/Cline/Hooks/` 下的可执行脚本 TaskStart、UserPromptSubmit | TaskStart | UserPromptSubmit（`userPromptSubmit.prompt`） | `{"cancel": false, "contextModification"}`，必须输出 JSON |
 //! | Copilot CLI | `~/.copilot/hooks/mnemo-recall.json`（我们自己的文件） | sessionStart（带首句提问 initialPrompt 时顺带召回） | —（配置文件里的 userPromptSubmitted 输出会被丢弃） | 顶层 additionalContext |
+//! | DSH Desktop | `<desktop profile>/mnemo-hooks.json`（由原生桥插件 `mnemo-dsh-bridge` 读取并在沙箱外执行） | SessionStart | UserPromptSubmit | 同上 |
 //!
 //! Cursor 的 sessionStart 注入目前不生效（社区反馈、未修），所以只接 beforeSubmitPrompt，首轮内容随第一次提问注入。
 //! Windsurf（pre_user_prompt 的输出只显示给用户）和 Augment（SessionStart / PromptSubmit 的输出不进上下文）的 hook 不能注入，没接，继续靠 MCP。
@@ -48,8 +49,8 @@ use super::recall::{self, RecallRequest};
 use super::store;
 use crate::retrieval::text;
 
-pub const AGENTS: [&str; 18] = [
-    "claude", "codex", "qoder", "gemini", "agy", "cursor", "opencode", "codebuddy", "workbuddy", "qwen", "droid", "iflow", "trae", "trae_cn", "kimi", "kiro", "cline", "copilot",
+pub const AGENTS: [&str; 20] = [
+    "claude", "codex", "qoder", "qoder_cn", "dsh", "gemini", "agy", "cursor", "opencode", "codebuddy", "workbuddy", "qwen", "droid", "iflow", "trae", "trae_cn", "kimi", "kiro", "cline", "copilot",
 ];
 /// Kiro / Copilot 的 hook 文件、Cline 的脚本里认出是我们写的
 const OWN_FILE: &str = "mnemo-recall";
@@ -165,7 +166,7 @@ const NOT_RESUME: Option<&str> = Some("startup|clear|compact");
 fn spec(agent: &str) -> Option<Spec> {
     let s = match agent {
         "claude" | "codex" | "codebuddy" | "workbuddy" | "qwen" | "droid" => sp(Format::Claude, START, SUBMIT, NOT_RESUME),
-        "qoder" => sp(Format::Claude, START, SUBMIT, None),
+        "qoder" | "qoder_cn" | "dsh" => sp(Format::Claude, START, SUBMIT, None),
         "iflow" => sp(Format::Claude, START, SUBMIT, Some("startup|clear|compress")),
         "gemini" => sp(Format::Gemini, START, Some("BeforeAgent"), None),
         "agy" => sp(Format::Agy, START, Some("PreInvocation"), None),
@@ -594,7 +595,7 @@ fn select_hits(all: Vec<recall::RecallHit>, top_k: usize, max_tokens: usize, min
 }
 
 fn hit_summary(hits: &[recall::RecallHit]) -> Value {
-    json!(hits.iter().map(|h| json!({ "id": h.item.memory_id, "title": h.item.title, "coverage": (h.coverage * 100.0).round() / 100.0 })).collect::<Vec<_>>())
+    json!(hits.iter().map(|h| json!({ "id": h.item.memory_id, "title": h.item.title, "via": h.via, "coverage": (h.coverage * 100.0).round() / 100.0 })).collect::<Vec<_>>())
 }
 
 fn tokens(s: &str) -> usize {
@@ -701,6 +702,8 @@ pub fn config_path(agent: &str) -> Option<PathBuf> {
         "claude" => Some(crate::config::get_claude_config_dir().join("settings.json")),
         "codex" => Some(crate::codex_config::get_codex_config_dir().join("hooks.json")),
         "qoder" => Some(home().join(".qoder/settings.json")),
+        "dsh" => Some(crate::dsh_config::profile_dir("desktop").join("mnemo-hooks.json")),
+        "qoder_cn" => Some(home().join(".qoder-cn/settings.json")),
         "gemini" => Some(home().join(".gemini/settings.json")),
         "agy" => Some(home().join(".gemini/config/hooks.json")),
         "cursor" => Some(home().join(".cursor/hooks.json")),
@@ -725,7 +728,7 @@ fn env_dir(key: &str) -> Option<PathBuf> {
     std::env::var(key).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).map(PathBuf::from)
 }
 
-fn workbuddy_dir() -> PathBuf {
+pub(super) fn workbuddy_dir() -> PathBuf {
     env_dir("WORKBUDDY_CONFIG_DIR").unwrap_or_else(|| home().join(".workbuddy"))
 }
 
@@ -746,6 +749,8 @@ fn agent_dir(agent: &str) -> Option<PathBuf> {
         "claude" => Some(crate::config::get_claude_config_dir()),
         "codex" => Some(crate::codex_config::get_codex_config_dir()),
         "qoder" => Some(home().join(".qoder")),
+        "dsh" => Some(crate::dsh_config::profile_dir("desktop")),
+        "qoder_cn" => Some(home().join(".qoder-cn")),
         // Gemini CLI 和 Antigravity 共用 ~/.gemini：CLI 认 settings.json，Antigravity 认 config/ 或 antigravity/
         "gemini" => Some(home().join(".gemini/settings.json")),
         "agy" => [home().join(".gemini/config"), home().join(".gemini/antigravity")].into_iter().find(|p| p.exists()).or_else(|| Some(home().join(".gemini/config"))),
@@ -784,9 +789,18 @@ fn quote_binary(path: &str) -> String {
     }
 }
 
+fn hook_binary(agent: &str, path: &str) -> String {
+    // DSH Desktop 的钩子配置沿用 PowerShell 引号写法，由 mnemo-dsh-bridge 解析执行。
+    if cfg!(windows) && agent == "dsh" {
+        return format!("& '{}'", path.replace('\'', "''"));
+    }
+    quote_binary(path)
+}
+
 /// 某个事件要装的命令
 fn command_for_event(agent: &str, ev: Event) -> Option<String> {
-    let b = quote_binary(&binary()?.to_string_lossy());
+    let bin = binary()?;
+    let b = hook_binary(agent, &bin.to_string_lossy());
     Some(match ev {
         Event::Prompt => format!("{b} recall-hook --agent {agent}"),
         Event::Start => format!("{b} recall-hook --agent {agent} --event start"),
@@ -1173,6 +1187,12 @@ fn opencode_binary_of(plugin: &str) -> Option<String> {
     serde_json::from_str::<String>(line.trim_start_matches("const BIN = ").trim_end_matches(';')).ok()
 }
 
+// Desktop loads a single process-wide bridge at startup. Keep its profile
+// registration separate from the per-event switches in mnemo-hooks.json.
+fn dsh_bridge_ready() -> bool {
+    super::dsh_bridge::installed()
+}
+
 pub fn install(agent: &str) -> Result<Value, String> {
     let sp = spec(agent).ok_or("这个 Agent 还不支持 hook")?;
     let path = config_path(agent).ok_or("这个 Agent 还不支持 hook")?;
@@ -1218,6 +1238,9 @@ pub fn install(agent: &str) -> Result<Value, String> {
             write_own(&path, &format!("{}\n", serde_json::to_string_pretty(&root).map_err(|e| e.to_string())?))?;
         }
         _ => {
+            if agent == "dsh" {
+                super::dsh_bridge::install()?;
+            }
             let root = read_json(&path)?;
             let root = with_ours(agent, &sp, root).map_err(|e| format!("{}：{e}", path.display()))?;
             write_json(&path, &root)?;
@@ -1259,6 +1282,9 @@ pub fn uninstall(agent: &str) -> Result<Value, String> {
             if without_ours(&sp, &mut root) {
                 write_json(&path, &root)?;
             }
+            if agent == "dsh" {
+                super::dsh_bridge::remove()?;
+            }
         }
     }
     Ok(status(agent))
@@ -1276,7 +1302,8 @@ pub fn status(agent: &str) -> Value {
     // 回写 Agent 还要有一轮结束的钩子（老版本装的没有，启动时 refresh_installed 会补上）
     let stop_cmd = installed_stop(agent);
     let stop_ok = sp.and_then(|s| s.stop).is_none() || (stop_cmd.is_some() && stop_cmd == command_for_event(agent, Event::Stop));
-    let any_installed = main_cmd.is_some() || start_cmd.is_some();
+    let any_installed = (main_cmd.is_some() || start_cmd.is_some()) && (agent != "dsh" || dsh_bridge_ready());
+    let bridge_up_to_date = agent != "dsh" || (dsh_bridge_ready() && super::dsh_bridge::up_to_date());
     let last = store::open().ok().and_then(|c| store::recall_logs(&c, Some(agent), 50).ok()).and_then(|logs| logs.into_iter().find(|l| l["status"] != "check"));
     json!({
         "agent": agent,
@@ -1285,7 +1312,7 @@ pub fn status(agent: &str) -> Value {
         "installed": any_installed,
         "command": main_cmd.clone().or_else(|| start_cmd.clone()),
         "expectedCommand": expected,
-        "upToDate": main_cmd.is_some() && main_cmd == expected && start_ok && stop_ok,
+        "upToDate": main_cmd.is_some() && main_cmd == expected && start_ok && stop_ok && bridge_up_to_date,
         "events": { "start": sp.and_then(|s| s.start), "prompt": sp.and_then(|s| s.prompt), "stop": sp.and_then(|s| s.stop) },
         "startInstalled": start_cmd.is_some(),
         "captureInstalled": stop_cmd.is_some(),
@@ -1379,6 +1406,15 @@ pub fn check(agent: &str) -> Value {
     } else {
         let events = sp.names().join(" + ");
         steps.push(step("installed", "ok", &format!("已安装（{events}）"), st["command"].as_str().unwrap_or_default()));
+    }
+    if agent == "dsh" {
+        if dsh_bridge_ready() {
+            let fresh = super::dsh_bridge::up_to_date();
+            let detail = "mnemo-dsh-bridge 原生插件已登记在 desktop profile，重启 DSH Desktop 后生效";
+            steps.push(step("bridge", if fresh { "ok" } else { "warn" }, if fresh { "召回桥插件已就绪" } else { "召回桥插件需要更新" }, detail));
+        } else {
+            steps.push(step("bridge", "warn", "DSH 召回桥插件还没有装好", "打开上面的开关安装 mnemo-dsh-bridge（或关掉再打开刷新），然后重启 DSH Desktop"));
+        }
     }
     // 实际跑一次
     let conn = store::open().ok();
@@ -1665,6 +1701,13 @@ mod tests {
         // Trae 和 Claude 一样
         let t = serde_json::from_str::<Value>(&render_reply(Format::Trae, "UserPromptSubmit", Some("y")).unwrap()).unwrap();
         assert_eq!(t["hookSpecificOutput"]["additionalContext"], "y");
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn dsh_powershell_quotes_literals_without_changing_other_clients() {
+        assert_eq!(hook_binary("dsh", "A B's.exe"), "& 'A B''s.exe'");
+        assert_eq!(hook_binary("qoder_cn", "A B.exe"), quote_binary("A B.exe"));
     }
 
     #[test]

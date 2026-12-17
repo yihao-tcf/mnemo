@@ -129,6 +129,11 @@ impl Server {
 
     fn initialize(&mut self, params: &Value) -> Value {
         self.client_name = params["clientInfo"]["name"].as_str().map(str::to_string);
+        if self.client_name.as_deref() == Some("executor-mcp")
+            && std::env::var("MNEMO_CLIENT").as_deref() == Ok("workbuddy")
+        {
+            self.client_name = Some("workbuddy-executor-mcp".into());
+        }
         self.client_version = params["clientInfo"]["version"].as_str().map(str::to_string);
         let _ = journal::register_connection(&self.journal, &self.conn_id, self.client_name.as_deref(), self.client_version.as_deref(), self.cwd.as_deref());
         json!({

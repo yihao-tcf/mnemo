@@ -692,6 +692,7 @@ fn project_dir_for(source: &ValidatedSource) -> Option<PathBuf> {
         "workbuddy" => workbuddy::scan_sessions(),
         "agy" => agy::scan_sessions(),
         "qoder" => qoder::scan_sessions(),
+        "qoder_cn" => qoder::scan_cn(&mut Default::default()),
         "qwenwork" => qwenwork::scan_sessions(),
         "kimi" => kimi::scan_sessions(),
         "copilot" => copilot::scan_sessions(),

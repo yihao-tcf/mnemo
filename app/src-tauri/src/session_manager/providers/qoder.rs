@@ -18,6 +18,20 @@ pub fn session_roots() -> Vec<PathBuf> {
     vec![crate::qoder_config::data_dir().join("projects")]
 }
 
+pub fn cn_roots() -> Vec<PathBuf> {
+    vec![crate::qoder_config::cn_dir().join("projects")]
+}
+
+pub(crate) fn scan_cn(status: &mut ScanStatus) -> Vec<SessionMeta> {
+    cn_roots().iter().filter(|root| root.is_dir() && !session_roots().contains(root))
+        .flat_map(|root| claude::scan_sessions_in_root(root, status))
+        .map(|mut meta| {
+            meta.provider_id = "qoder_cn".into();
+            meta.resume_command = Some(format!("qoderclicn --resume {}", meta.session_id));
+            meta
+        }).collect()
+}
+
 pub fn scan_sessions() -> Vec<SessionMeta> {
     scan_sessions_with_status(&mut ScanStatus::default())
 }

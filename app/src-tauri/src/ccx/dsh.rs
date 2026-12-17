@@ -482,7 +482,7 @@ fn authoritative_index(paths: &[PathBuf]) -> usize {
 }
 
 /// The MCP client plugin entry on a profile for server `id`, if any.
-fn existing_mcp_entry(text: &str, id: &str) -> Result<Option<Yaml>, AppError> {
+pub(crate) fn existing_mcp_entry(text: &str, id: &str) -> Result<Option<Yaml>, AppError> {
     let all_entries = entries(text)?;
     let found = plugin_entries(&all_entries)
         .filter(|(_, _, entry)| {
@@ -492,6 +492,146 @@ fn existing_mcp_entry(text: &str, id: &str) -> Result<Option<Yaml>, AppError> {
         .map(|(_, _, entry)| entry.clone())
         .next();
     Ok(found)
+}
+
+/// 智忆的 DSH 原生召回桥插件名与默认插件 id。
+pub(crate) const MNEMO_BRIDGE_PLUGIN: &str = "mnemo-dsh-bridge";
+pub(crate) const MNEMO_BRIDGE_ID: &str = "mnemo-recall-bridge";
+
+/// 我们管理的桥条目：同名插件，或指向同一份钩子配置的旧版 dsh-hooks-claude-code。
+fn is_bridge_entry(entry: &Yaml, config_path: &str) -> bool {
+    match entry["name"].as_str() {
+        Some(MNEMO_BRIDGE_PLUGIN) => true,
+        Some("@deepseek-ai/dsh-hooks-claude-code") => {
+            entry["config"]["configPath"].as_str() == Some(config_path)
+        }
+        _ => false,
+    }
+}
+
+/// 桥条目是否已正确安装：恰好一条启用的 mnemo-dsh-bridge，configPath 指向 expected。
+pub(crate) fn bridge_entry_installed(text: &str, config_path: &str) -> bool {
+    let Ok(all) = entries(text) else { return false };
+    let mut count = 0;
+    for (_, _, entry) in plugin_entries(&all) {
+        if entry["name"].as_str() != Some(MNEMO_BRIDGE_PLUGIN) {
+            continue;
+        }
+        if entry["disabled"].as_bool() == Some(true)
+            || entry["config"]["configPath"].as_str() != Some(config_path)
+        {
+            return false;
+        }
+        count += 1;
+    }
+    count == 1
+}
+
+fn bridge_entry(id: &str, config_path: &str) -> Yaml {
+    let mut config = serde_yaml::Mapping::new();
+    config.insert("configPath".into(), Yaml::String(config_path.to_owned()));
+    let mut entry = serde_yaml::Mapping::new();
+    entry.insert("id".into(), Yaml::String(id.to_owned()));
+    entry.insert("name".into(), Yaml::String(MNEMO_BRIDGE_PLUGIN.to_owned()));
+    entry.insert("config".into(), Yaml::Mapping(config));
+    Yaml::Mapping(entry)
+}
+
+fn remove_entry_at(
+    text: &str,
+    all: &[Yaml],
+    index: usize,
+    insert_index: Option<usize>,
+) -> Result<String, AppError> {
+    match insert_index {
+        Some(insert_index) => {
+            let mut patch = all[index].clone();
+            let inserted = patch["insert"].as_sequence_mut().unwrap();
+            inserted.remove(insert_index);
+            let next = if inserted.is_empty() { None } else { Some(patch) };
+            replace_patch(text, all, Some(index), next)
+        }
+        None => replace_patch(text, all, Some(index), None),
+    }
+}
+
+/// 写入智忆召回桥条目（保留已有条目的 id）；旧版指向同一钩子配置的
+/// dsh-hooks-claude-code 条目原地替换，多余的同名条目折叠为一条。
+pub(crate) fn set_bridge_entry(text: &str, config_path: &str) -> Result<String, AppError> {
+    let mut current = text.to_owned();
+    loop {
+        let all = entries(&current)?;
+        let count = plugin_entries(&all)
+            .filter(|(_, _, entry)| is_bridge_entry(entry, config_path))
+            .count();
+        if count <= 1 {
+            break;
+        }
+        let last = plugin_entries(&all)
+            .filter(|(_, _, entry)| is_bridge_entry(entry, config_path))
+            .map(|(index, insert_index, _)| (index, insert_index))
+            .last()
+            .unwrap();
+        current = remove_entry_at(&current, &all, last.0, last.1)?;
+    }
+    let all = entries(&current)?;
+    let found = plugin_entries(&all)
+        .find(|(_, _, entry)| is_bridge_entry(entry, config_path))
+        .map(|(index, insert_index, entry)| (index, insert_index, entry.clone()));
+    match found {
+        Some((index, Some(insert_index), existing)) => {
+            let id = existing["id"]
+                .as_str()
+                .filter(|id| !id.is_empty())
+                .unwrap_or(MNEMO_BRIDGE_ID);
+            let mut patch = all[index].clone();
+            patch["insert"].as_sequence_mut().unwrap()[insert_index] =
+                bridge_entry(id, config_path);
+            replace_patch(&current, &all, Some(index), Some(patch))
+        }
+        Some((index, None, existing)) => {
+            let id = existing["id"]
+                .as_str()
+                .filter(|id| !id.is_empty())
+                .unwrap_or(MNEMO_BRIDGE_ID);
+            replace_patch(
+                &current,
+                &all,
+                Some(index),
+                Some(bridge_entry(id, config_path)),
+            )
+        }
+        None => {
+            if plugin_entries(&all).any(|(_, _, entry)| entry["id"].as_str() == Some(MNEMO_BRIDGE_ID))
+            {
+                return Err(AppError::Conflict(format!(
+                    "DeepSeek Harness plugin id '{MNEMO_BRIDGE_ID}' is already in use"
+                )));
+            }
+            let mut patch = serde_yaml::Mapping::new();
+            patch.insert(
+                "insert".into(),
+                Yaml::Sequence(vec![bridge_entry(MNEMO_BRIDGE_ID, config_path)]),
+            );
+            replace_patch(&current, &all, None, Some(Yaml::Mapping(patch)))
+        }
+    }
+}
+
+/// 去掉 profile 里我们管理的桥条目（含旧版 dsh-hooks-claude-code）。
+pub(crate) fn remove_bridge_entry(text: &str, config_path: &str) -> Result<String, AppError> {
+    let mut current = text.to_owned();
+    loop {
+        let all = entries(&current)?;
+        let Some((index, insert_index)) = plugin_entries(&all)
+            .filter(|(_, _, entry)| is_bridge_entry(entry, config_path))
+            .map(|(index, insert_index, _)| (index, insert_index))
+            .last()
+        else {
+            return Ok(current);
+        };
+        current = remove_entry_at(&current, &all, index, insert_index)?;
+    }
 }
 
 /// Compare existing copies, preferring the displayed profile when it has one. A missing copy
@@ -605,7 +745,7 @@ pub(crate) fn sync_mcp_and_commit<T>(
     sync_mcp_files_and_commit(&target_paths(), id, spec, commit)
 }
 
-fn sync_mcp_files_and_commit<T>(
+pub(crate) fn sync_mcp_files_and_commit<T>(
     paths: &[PathBuf],
     id: &str,
     spec: Option<&Value>,
@@ -810,5 +950,50 @@ fn mcp_edit(text: &str, id: &str, spec: Option<&Value>) -> Result<String, AppErr
                 }),
             ),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CFG: &str = r"C:\Users\me\.dsh-beta\profiles\desktop\mnemo-hooks.json";
+    const BASE: &str = "- id: web\n  name: \"@deepseek-ai/dsh-web\"\n- insert:\n  - id: cc-switch-mcp-mnemo\n    name: '@deepseek-ai/dsh-mcp-client'\n    config:\n      serverName: mnemo\n";
+
+    #[test]
+    fn bridge_entry_replaces_legacy_entry_in_place() {
+        let legacy = format!(
+            "{BASE}\n- insert:\n    - id: mnemo-recall-bridge\n      name: '@deepseek-ai/dsh-hooks-claude-code'\n      config:\n        configPath: {CFG}\n"
+        );
+        let out = set_bridge_entry(&legacy, CFG).unwrap();
+        assert!(bridge_entry_installed(&out, CFG));
+        assert!(!out.contains("@deepseek-ai/dsh-hooks-claude-code"));
+        assert!(out.contains("id: mnemo-recall-bridge"));
+        assert!(out.contains("name: mnemo-dsh-bridge"));
+        assert!(out.contains("serverName: mnemo"));
+        assert_eq!(set_bridge_entry(&out, CFG).unwrap(), out);
+    }
+
+    #[test]
+    fn bridge_entry_adds_and_removes_without_disturbing_mcp() {
+        let added = set_bridge_entry(BASE, CFG).unwrap();
+        assert!(bridge_entry_installed(&added, CFG));
+        assert!(added.contains("serverName: mnemo"));
+        let removed = remove_bridge_entry(&added, CFG).unwrap();
+        assert!(!removed.contains("mnemo-dsh-bridge"));
+        assert!(removed.contains("serverName: mnemo"));
+        assert!(!bridge_entry_installed(&removed, CFG));
+        assert_eq!(remove_bridge_entry(&removed, CFG).unwrap(), removed);
+    }
+
+    #[test]
+    fn bridge_entry_disabled_or_other_path_is_not_installed() {
+        let disabled = format!(
+            "{BASE}- insert:\n  - id: mnemo-recall-bridge\n    name: mnemo-dsh-bridge\n    disabled: true\n    config:\n      configPath: {CFG}\n"
+        );
+        assert!(!bridge_entry_installed(&disabled, CFG));
+        let other = set_bridge_entry(BASE, r"C:\other\mnemo-hooks.json").unwrap();
+        assert!(!bridge_entry_installed(&other, CFG));
+        assert!(bridge_entry_installed(&other, r"C:\other\mnemo-hooks.json"));
     }
 }

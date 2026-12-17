@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { extractErrorMessage } from "@/utils/errorUtils";
 
 /** 能汇总的 Agent（和会话记录支持的一致） */
-export const SUMMARY_AGENTS = ["claude", "codex", "opencode", "openclaw", "hermes", "qoder", "workbuddy", "qwenwork", "kimi", "qwen", "cursor", "copilot", "kiro", "pi", "mcode", "octop", "dsh", "agy", "zcode"];
+export const SUMMARY_AGENTS = ["claude", "codex", "opencode", "openclaw", "hermes", "qoder", "qoder_cn", "workbuddy", "qwenwork", "kimi", "qwen", "cursor", "copilot", "kiro", "pi", "mcode", "octop", "dsh", "agy", "zcode"];
 /** 会话记录里没有、但生命周期钩子 / 使用说明要显示的 Agent */
 const EXTRA_AGENT_NAMES: Record<string, string> = {
   gemini: "Gemini CLI",

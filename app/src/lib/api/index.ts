@@ -12,6 +12,7 @@ export type AppId =
   | "hermes"
   | "agy"
   | "qoder"
+  | "qoder_cn"
   | "workbuddy"
   | "qwenwork"
   | "kimi"

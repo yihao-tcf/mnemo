@@ -883,9 +883,9 @@ pub fn get_override_dir(app: &crate::app_config::AppType) -> Option<PathBuf> {
     override_dir(app.as_str())
 }
 
-/// Qoder 指定的目录只对当前版本生效（智忆只有一个 Qoder 目录设置）
-pub fn get_qoder_override_dir(_edition: QoderEdition) -> Option<PathBuf> {
-    override_dir("qoder")
+/// 两个版本使用独立目录。
+pub fn get_qoder_override_dir(edition: QoderEdition) -> Option<PathBuf> {
+    override_dir(match edition { QoderEdition::Global => "qoder", QoderEdition::Cn => "qoder_cn" })
 }
 
 /// WorkBuddy 指定的目录只对当前版本生效（智忆只有一个 WorkBuddy 目录设置）

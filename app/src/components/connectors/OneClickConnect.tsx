@@ -199,7 +199,8 @@ function AgentRow({
         </span>
       }
       description={
-        row.hint ? (
+        <>
+        {row.hint && (
           <span className="flex flex-wrap items-center gap-x-2">
             <span className="text-warning-text">{t(`${k}.never`)}</span>
             {row.hook.supported && row.hook.installed && (
@@ -208,11 +209,13 @@ function AgentRow({
               </Button>
             )}
           </span>
-        ) : row.active ? (
-          t(`${k}.stats`, { days, starts: s.starts, recalls: s.recalls, chars: fmtNum(s.injectedChars), calls: s.mcpCalls, writes: s.writes, annotations: s.annotations })
+        )}
+        {row.active || s.connections || s.failedCalls ? (
+          t(`${k}.stats`, { days, starts: s.starts, recalls: s.recalls, chars: fmtNum(s.injectedChars), calls: s.mcpCalls, connections: s.connections, failed: s.failedCalls, writes: s.writes, annotations: s.annotations })
         ) : (row.hook.installed || row.mcp.installed) ? (
           t(`${k}.statsNone`, { days })
-        ) : undefined
+        ) : undefined}
+        </>
       }
       control={
         <HoverTip content={expanded ? t(`${k}.collapse`) : t(`${k}.expand`)}>

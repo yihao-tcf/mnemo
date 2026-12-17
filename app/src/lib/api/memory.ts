@@ -4,7 +4,7 @@ import type { AppId } from "@/lib/api";
 import type { WorkspaceInfo } from "@/types";
 
 /** 支持读取记忆的 Agent（顺序同后端 MEMORY_AGENTS） */
-export const MEMORY_APP_IDS = ["claude", "codex", "qoder", "workbuddy", "qwenwork", "hermes", "kimi", "qwen", "kiro", "octop", "muse", "cma"] as const satisfies readonly AppId[];
+export const MEMORY_APP_IDS = ["claude", "codex", "qoder", "qoder_cn", "workbuddy", "qwenwork", "hermes", "kimi", "qwen", "kiro", "octop", "muse", "cma"] as const satisfies readonly AppId[];
 export type MemoryAppId = (typeof MEMORY_APP_IDS)[number];
 
 export interface MemoryFile {

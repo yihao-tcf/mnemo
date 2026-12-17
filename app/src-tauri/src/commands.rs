@@ -392,6 +392,7 @@ pub(crate) fn settings_payload() -> AppSettingsPayload {
             ("hermes", dir.clone(), crate::hermes_config::default_dir(), texts(vec![dir.join("state.db"), dir.join("sessions")]))
         },
         ("agy", crate::agy_config::agy_dir(), crate::agy_config::default_agy_dir(), texts(agy::session_roots())),
+        ("qoder_cn", crate::qoder_config::cn_dir(), crate::qoder_config::default_cn_dir(), texts(qoder::cn_roots())),
         ("qoder", crate::qoder_config::data_dir(), crate::qoder_config::default_data_dir(), texts(qoder::session_roots())),
         ("workbuddy", crate::workbuddy_config::data_dir(), crate::workbuddy_config::default_data_dir(), texts(workbuddy::session_roots())),
         ("qwenwork", crate::qwenwork_config::data_dir(), crate::qwenwork_config::default_data_dir(), texts(vec![crate::qwenwork_config::db_path()])),

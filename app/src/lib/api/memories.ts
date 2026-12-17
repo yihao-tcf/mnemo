@@ -309,6 +309,8 @@ export interface ConnectStats {
   recalls: number;
   injectedChars: number;
   mcpCalls: number;
+  connections: number;
+  failedCalls: number;
   writes: number;
   annotations: number;
   lastAt?: number | null;
@@ -724,10 +726,10 @@ export type MemoryDraft = Pick<MemoryItem, "kind" | "title" | "description" | "b
   agent?: string | null;
 };
 
-export const memoriesApi = {
-  // 模型服务
 export type VikingMode = "local" | "openviking" | "hybrid";
 export type VikingProfile = { name: string; url: string; managed: boolean; account: string; user: string };
+export const memoriesApi = {
+  // 模型服务
   providers: () => memoryCall<LlmProvider[]>("providers"),
   saveProvider: (id: string | null, input: LlmProviderInput) => memoryCall<LlmProvider>("saveProvider", { id, input }),
   deleteProvider: (id: string) => memoryCall<boolean>("deleteProvider", { id }),
@@ -765,14 +767,14 @@ export type VikingProfile = { name: string; url: string; managed: boolean; accou
   /** 溯源：依据、可信度变化、取代链、核验、记在哪、修改历史（同 MCP memory_explain） */
   explain: (id: string) => memoryCall<MemoryExplain>("explain", { id }),
   /** 记忆条目、笔记 / Wiki 两套索引的规模（设置 → 索引） */
-  indexStats: () => memoryCall<{ memories: number; activeMemories: number; noteDays: number; wikiPages: number; noteChunks: number }>("indexStats"),
-  /** 重建记忆条目 / 笔记 Wiki 的全文索引 */
   saveViking: (input: VikingProfile & { api_key: string }) => memoryCall("vikingSave", { input }),
   switchViking: (id: string) => memoryCall("vikingSwitch", { id }),
   vikingMode: (id: string, mode: VikingMode) => memoryCall("vikingMode", { id, mode }),
   vikingHook: (id: string, allow: boolean) => memoryCall("vikingHook", { id, allow }),
   vikingStatus: () => memoryCall<{ mode?: VikingMode; hook?: boolean; profiles?: { id: string; info: Partial<VikingProfile> }[]; current?: string; enabled: boolean; root?: string | null; error?: string | null; pending: number; synced: number }>("vikingStatus"),
   configureViking: (enabled: boolean) => memoryCall("vikingConfigure", { enabled }),
+  indexStats: () => memoryCall<{ memories: number; activeMemories: number; noteDays: number; wikiPages: number; noteChunks: number }>("indexStats"),
+  /** 重建记忆条目 / 笔记 Wiki 的全文索引 */
   rebuildIndex: (which: "memories" | "notes" | "usage") => memoryCall<{ count: number }>("rebuildIndex", { which }),
   /** 每日笔记 / Wiki 段落关键词检索（同 MCP memory_search 的 notes 区） */
   searchNotes: (req: { query: string; since?: string; until?: string; topK?: number }) => memoryCall<NoteHit[]>("searchNotes", req),

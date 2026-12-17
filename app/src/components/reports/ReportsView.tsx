@@ -26,7 +26,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { extractErrorMessage } from "@/utils/errorUtils";
 
-export const REPORT_AGENTS = ["claude", "codex", "opencode", "openclaw", "hermes", "qoder", "workbuddy", "qwenwork", "kimi", "qwen", "cursor", "copilot", "kiro", "pi", "mcode", "octop", "dsh", "agy", "zcode"];
+export const REPORT_AGENTS = ["claude", "codex", "opencode", "openclaw", "hermes", "qoder", "qoder_cn", "workbuddy", "qwenwork", "kimi", "qwen", "cursor", "copilot", "kiro", "pi", "mcode", "octop", "dsh", "agy", "zcode"];
 const KINDS: ReportKind[] = ["daily", "weekly", "monthly", "custom"];
 const DAY_MS = 86_400_000;
 /** 和后端 report::NOTE_MAX_CHARS 一致 */

@@ -31,7 +31,7 @@ use crate::session_manager::model::SessionBlock;
 use crate::session_manager::{SessionMessage, SessionMeta};
 
 /// 内置解析器的 provider id：自定义来源不能重名（否则删索引时会互相影响）
-const BUILTIN_PROVIDERS: [&str; 19] = ["codex", "claude", "qoder", "qwenwork", "opencode", "openclaw", "hermes", "copilot", "mcode", "pi", "qwen", "cursor", "kiro", "octop", "dsh", "agy", "workbuddy", "kimi", "zcode"];
+const BUILTIN_PROVIDERS: [&str; 20] = ["codex", "claude", "qoder", "qoder_cn", "qwenwork", "opencode", "openclaw", "hermes", "copilot", "mcode", "pi", "qwen", "cursor", "kiro", "octop", "dsh", "agy", "workbuddy", "kimi", "zcode"];
 const MAX_DEPTH: usize = 8;
 const MAX_FILES: usize = 5000;
 const TAIL_FP: u64 = 256;
@@ -210,6 +210,8 @@ pub fn delete_spec(id: &str) -> Result<(), String> {
 
 fn glob_regex(pattern: &str) -> Option<regex::Regex> {
     let mut re = String::from("^");
+    #[cfg(windows)]
+    let pattern = pattern.replace('\\', "/");
     let chars: Vec<char> = pattern.chars().collect();
     let mut i = 0;
     while i < chars.len() {
@@ -217,7 +219,7 @@ fn glob_regex(pattern: &str) -> Option<regex::Regex> {
             '*' if chars.get(i + 1) == Some(&'*') => {
                 // `**/` 匹配零层或多层目录
                 if chars.get(i + 2) == Some(&'/') {
-                    re.push_str("(?:.*/)?");
+                    re.push_str(if cfg!(windows) { r"(?:.*[/\\])?" } else { "(?:.*/)?" });
                     i += 3;
                 } else {
                     re.push_str(".*");
@@ -225,6 +227,9 @@ fn glob_regex(pattern: &str) -> Option<regex::Regex> {
                 }
                 continue;
             }
+            '/' if cfg!(windows) => re.push_str(r"[/\\]"),
+            '*' if cfg!(windows) => re.push_str(r"[^/\\]*"),
+            '?' if cfg!(windows) => re.push_str(r"[^/\\]"),
             '*' => re.push_str("[^/]*"),
             '?' => re.push_str("[^/]"),
             c => re.push_str(&regex::escape(&c.to_string())),
@@ -706,6 +711,7 @@ mod tests {
         assert_eq!(fixed_root("/a/b/*/c"), PathBuf::from("/a/b"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn pattern_matches_canonical_path_too() {
         // 读会话前路径会被规范化：软链接下的目录（macOS 的 /tmp 就是）也要认得

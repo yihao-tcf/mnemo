@@ -79,9 +79,7 @@ pub fn default_text() -> String {
     format!(
         "---\n\
 name: mnemo\n\
-description: >-\n\
-  使用智忆（Mnemo）本机跨 Agent 记忆库：检索历史结论与用户偏好、读取项目 Wiki、\n\
-  记录新决定与踩坑、标注记忆准确性，或在未接入 MCP 时通过命令行 / HTTP API 兜底调用与排查接入。\n\
+description: 使用智忆（Mnemo）本机跨 Agent 记忆库：检索历史结论与用户偏好、读取项目 Wiki、记录新决定与踩坑、标注记忆准确性，或在未接入 MCP 时通过命令行 / HTTP API 兜底调用与排查接入。\n\
 ---\n\
 \n\
 # 智忆（Mnemo）记忆库手册\n\
@@ -209,6 +207,22 @@ pub fn targets() -> Vec<Target> {
             detect_dir: Some(h.join(".codeium/windsurf")),
         },
         Target {
+            agent: "dsh",
+            name: "DeepSeek Harness",
+            path: crate::dsh_config::data_dir().join("skills/mnemo/SKILL.md"),
+            detect_dir: Some(crate::dsh_config::data_dir().join("skills")),
+        },
+        Target {
+            agent: "workbuddy", name: "WorkBuddy",
+            path: super::hook::workbuddy_dir().join("skills/mnemo/SKILL.md"),
+            detect_dir: Some(super::hook::workbuddy_dir()),
+        },
+        Target {
+            agent: "qoder_cn", name: "Qoder CN",
+            path: h.join(".qoder-cn").join("skills/mnemo/SKILL.md"),
+            detect_dir: Some(h.join(".qoder-cn")),
+        },
+        Target {
             agent: "qoder",
             name: "Qoder",
             path: h.join(".qoder/skills/mnemo/SKILL.md"),
@@ -258,9 +272,7 @@ pub fn setup_text() -> String {
     format!(
         "---\n\
 name: mnemo-setup\n\
-description: >-\n\
-  智忆（Mnemo）接入排查：当用户说智忆没生效、记忆没注入、MCP 工具不见了、钩子不触发、写不进去时，\n\
-  按这里的步骤逐项检查并给出修复建议。只读检查为主，改配置前先问用户。\n\
+description: 智忆（Mnemo）接入排查：当用户说智忆没生效、记忆没注入、MCP 工具不见了、钩子不触发、写不进去时，按这里的步骤逐项检查并给出修复建议。只读检查为主，改配置前先问用户。\n\
 ---\n\
 \n\
 # 智忆接入排查\n\
@@ -439,6 +451,16 @@ mod tests {
         assert!(s.contains("memory_write"));
         assert!(s.contains("mnemo-mcp"));
         assert!(s.contains("annotate"));
+    }
+
+    #[test]
+    fn skill_frontmatter_descriptions_are_single_line() {
+        for s in [default_text(), setup_text()] {
+            let front = s.strip_prefix("---\n").unwrap().split("\n---\n").next().unwrap();
+            assert!(!front.contains(">-"), "{front}");
+            assert!(front.lines().all(|l| !l.starts_with(' ')), "frontmatter must stay single-line per key: {front}");
+            assert!(front.lines().any(|l| l.starts_with("description: ") && l.chars().count() > 40));
+        }
     }
 
     #[test]
